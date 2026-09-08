@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "/orcd/home/002/alvamau/forecast/ionosonde_coverage/inference/scripts/predict_backtest.py", line 152, in <module>
+    model = TFTModel.load_from_checkpoint(
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alvamau/.conda/envs/darts_env/lib/python3.11/site-packages/darts/models/forecasting/torch_forecasting_model.py", line 2165, in load_from_checkpoint
+    model: TorchForecastingModel = torch.load(
+                                   ^^^^^^^^^^^
+  File "/home/alvamau/.conda/envs/darts_env/lib/python3.11/site-packages/torch/serialization.py", line 1360, in load
+    return _load(
+           ^^^^^^
+  File "/home/alvamau/.conda/envs/darts_env/lib/python3.11/site-packages/torch/serialization.py", line 1848, in _load
+    result = unpickler.load()
+             ^^^^^^^^^^^^^^^^
+  File "/home/alvamau/.conda/envs/darts_env/lib/python3.11/site-packages/torch/serialization.py", line 1837, in find_class
+    return super().find_class(mod_name, name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: Can't get attribute 'TimeBudgetCallback' on <module '__main__' from '/orcd/home/002/alvamau/forecast/ionosonde_coverage/inference/scripts/predict_backtest.py'>

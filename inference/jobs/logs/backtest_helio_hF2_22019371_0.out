@@ -1,0 +1,10 @@
+=== BACKTEST HELIO — target hF2 — año 2000 ===
+============================================================
+BACKTEST año 2000 | Modelo: TFT_Exp_21_Dias_Helio_v2_hF2 | ckpt: last
+Target       : hF2
+Helio params : SÍ
+Past cov cols: ['foF2', 'hmF2', 'yF2', 'is_missing', 'Kp', 'F10.7obs']
+Salida       : /home/alvamau/forecast/ionosonde_coverage/inference/results/backtest_helio/last/hF2
+============================================================
+  Train para scaler: 62 | Chunks año 2000: 3
+[+] Modelo: last.ckpt

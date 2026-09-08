@@ -1,0 +1,51 @@
+
+# Datos crudos y procesados (pesados, no van a git)
+
+*.h5
+
+*.parquet
+
+TFT_Chunks_Ready/
+
+TFT_Chunks_Helio/
+
+outputs/
+
+ 
+
+# Checkpoints de modelos (varios GB)
+
+checkpoints/
+
+ 
+
+# Logs de entrenamiento (Lightning/Darts)
+
+darts_logs/
+
+lightning_logs/
+
+ 
+
+# Resultados de inferencia (regenerables, pesados)
+
+inference/results/
+
+ 
+
+# Python
+
+__pycache__/
+
+*.pyc
+
+.ipynb_checkpoints/
+
+ 
+
+# Entorno
+
+.env
+
+*.egg-info/
+

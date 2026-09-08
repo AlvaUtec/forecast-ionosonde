@@ -1,0 +1,26 @@
+=== TEST SET HELIO — target hF2 — last checkpoint ===
+============================================================
+PREDICT TEST — Modelo: TFT_Exp_21_Dias_Helio_v2_hF2 | ckpt: last
+Target       : hF2
+Helio params : SÍ
+scaleF2      : EXCLUIDO
+Past cov cols: ['foF2', 'hmF2', 'yF2', 'is_missing', 'Kp', 'F10.7obs']
+Salida       : /home/alvamau/forecast/ionosonde_coverage/inference/results/test_helio/last/hF2
+============================================================
+Cargando chunks para refitear scalers...
+  Train: 62 series | Test: 6 series
+
+[+] Cargando modelo desde: last.ckpt
+=== TEST SET HELIO — target hF2 — best checkpoint ===
+============================================================
+PREDICT TEST — Modelo: TFT_Exp_21_Dias_Helio_v2_hF2 | ckpt: best
+Target       : hF2
+Helio params : SÍ
+scaleF2      : EXCLUIDO
+Past cov cols: ['foF2', 'hmF2', 'yF2', 'is_missing', 'Kp', 'F10.7obs']
+Salida       : /home/alvamau/forecast/ionosonde_coverage/inference/results/test_helio/best/hF2
+============================================================
+Cargando chunks para refitear scalers...
+  Train: 62 series | Test: 6 series
+
+[+] Cargando modelo desde: best-epoch=0-val_loss=0.05.ckpt

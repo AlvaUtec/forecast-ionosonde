@@ -1,0 +1,10 @@
+============================================================
+PREDICT UNSEEN — Modelo: TFT_Exp_21_Dias_Helio_v2_hF2 | ckpt: last
+Target       : hF2
+Estaciones   : ['PRUH', 'EGLI']
+Helio params : SÍ
+Past cov cols: ['foF2', 'hmF2', 'yF2', 'is_missing', 'Kp', 'F10.7obs']
+Salida       : /home/alvamau/forecast/ionosonde_coverage/inference/results/unseen_helio/hF2
+============================================================
+Refiteando scalers desde train set...
+[+] Modelo: last.ckpt

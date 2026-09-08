@@ -1,0 +1,9 @@
+=== BACKTEST HELIO año 2008 ===
+============================================================
+BACKTEST año 2008 | Modelo: TFT_Exp_21_Dias_Helio_v2 | ckpt: last
+Helio params : SÍ
+Past cov cols: ['hF2', 'hmF2', 'yF2', 'is_missing', 'Kp', 'F10.7obs']
+Salida       : /home/alvamau/forecast/ionosonde_coverage/inference/results/backtest_helio/last
+============================================================
+  Train para scaler: 62 | Chunks año 2008: 5
+[+] Modelo: last.ckpt

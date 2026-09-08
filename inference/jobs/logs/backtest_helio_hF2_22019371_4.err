@@ -1,0 +1,34 @@
+Traceback (most recent call last):
+  File "/orcd/home/002/alvamau/forecast/ionosonde_coverage/inference/scripts/predict_backtest.py", line 203, in <module>
+    model = TFTModel.load_from_checkpoint(
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alvamau/.conda/envs/darts_env/lib/python3.11/site-packages/darts/models/forecasting/torch_forecasting_model.py", line 2177, in load_from_checkpoint
+    model.model = model._load_from_checkpoint(file_path, **kwargs)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alvamau/.conda/envs/darts_env/lib/python3.11/site-packages/darts/models/forecasting/torch_forecasting_model.py", line 2204, in _load_from_checkpoint
+    return pl_module_cls.load_from_checkpoint(file_path, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alvamau/.conda/envs/darts_env/lib/python3.11/site-packages/pytorch_lightning/utilities/model_helpers.py", line 130, in wrapper
+    return self.method(cls_type, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alvamau/.conda/envs/darts_env/lib/python3.11/site-packages/pytorch_lightning/core/module.py", line 1797, in load_from_checkpoint
+    loaded = _load_from_checkpoint(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alvamau/.conda/envs/darts_env/lib/python3.11/site-packages/pytorch_lightning/core/saving.py", line 65, in _load_from_checkpoint
+    checkpoint = pl_load(checkpoint_path, map_location=map_location, weights_only=weights_only)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alvamau/.conda/envs/darts_env/lib/python3.11/site-packages/lightning_fabric/utilities/cloud_io.py", line 72, in _load
+    with fs.open(path_or_url, "rb") as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alvamau/.conda/envs/darts_env/lib/python3.11/site-packages/fsspec/spec.py", line 1349, in open
+    f = self._open(
+        ^^^^^^^^^^^
+  File "/home/alvamau/.conda/envs/darts_env/lib/python3.11/site-packages/fsspec/implementations/local.py", line 214, in _open
+    return LocalFileOpener(path, mode, fs=self, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alvamau/.conda/envs/darts_env/lib/python3.11/site-packages/fsspec/implementations/local.py", line 391, in __init__
+    self._open()
+  File "/home/alvamau/.conda/envs/darts_env/lib/python3.11/site-packages/fsspec/implementations/local.py", line 396, in _open
+    self.f = open(self.path, mode=self.mode)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/home/alvamau/forecast/ionosonde_coverage/checkpoints/TFT_Exp_21_Dias_Helio_v2_hF2/checkpoints/last.ckpt'
