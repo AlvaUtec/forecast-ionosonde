@@ -49,3 +49,8 @@ __pycache__/
 
 *.egg-info/
 
+inference/jobs/logs/
+fn
+new
+old
+PYEOF

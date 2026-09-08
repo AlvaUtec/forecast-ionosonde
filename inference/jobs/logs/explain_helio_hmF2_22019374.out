@@ -1,9 +1,0 @@
-============================================================
-EXPLAIN — Modelo: TFT_Exp_21_Dias_Helio_v2_hmF2 | ckpt: last
-Target       : hmF2
-Helio params : SÍ
-Past cov cols: ['foF2', 'hF2', 'yF2', 'is_missing', 'Kp', 'F10.7obs']
-Salida       : /home/alvamau/forecast/ionosonde_coverage/inference/results/explainability_helio/hmF2
-============================================================
-Refiteando scalers...
-[+] Modelo: last.ckpt

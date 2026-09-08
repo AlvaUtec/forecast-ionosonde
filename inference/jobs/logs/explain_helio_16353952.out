@@ -1,60 +1,0 @@
-============================================================
-EXPLAIN — Modelo: TFT_Exp_21_Dias_Helio_v2 | ckpt: last
-Helio params : SÍ
-Past cov cols: ['hF2', 'hmF2', 'yF2', 'is_missing', 'Kp', 'F10.7obs']
-Salida       : /home/alvamau/forecast/ionosonde_coverage/inference/results/explainability_helio
-============================================================
-Refiteando scalers...
-[+] Modelo: last.ckpt
-
-==================================================
-Estación: MILL
-  Chunk representativo: MILL_chunk_333.parquet
-Predicting: |          | 0/? [00:00<?, ?it/s]Predicting: |          | 0/? [00:00<?, ?it/s]Predicting DataLoader 0:   0%|          | 0/1 [00:00<?, ?it/s]Predicting DataLoader 0: 100%|██████████| 1/1 [00:00<00:00,  6.14it/s]Predicting DataLoader 0: 100%|██████████| 1/1 [00:00<00:00,  6.13it/s]
-  [OK] Feature importance → /home/alvamau/forecast/ionosonde_coverage/inference/results/explainability_helio/MILL_feature_importance.parquet
-  [OK] Attention map → /home/alvamau/forecast/ionosonde_coverage/inference/results/explainability_helio/MILL_attention.parquet
-  [OK] Plot variable selection guardado
-  [OK] Plot attention_all guardado
-  [OK] Plot attention_heatmap guardado
-
-==================================================
-Estación: JICA
-  Chunk representativo: JICA_chunk_192.parquet
-Predicting: |          | 0/? [00:00<?, ?it/s]Predicting: |          | 0/? [00:00<?, ?it/s]Predicting DataLoader 0:   0%|          | 0/1 [00:00<?, ?it/s]Predicting DataLoader 0: 100%|██████████| 1/1 [00:00<00:00, 109.91it/s]Predicting DataLoader 0: 100%|██████████| 1/1 [00:00<00:00, 107.01it/s]
-  [OK] Feature importance → /home/alvamau/forecast/ionosonde_coverage/inference/results/explainability_helio/JICA_feature_importance.parquet
-  [OK] Attention map → /home/alvamau/forecast/ionosonde_coverage/inference/results/explainability_helio/JICA_attention.parquet
-  [OK] Plot variable selection guardado
-  [OK] Plot attention_all guardado
-  [OK] Plot attention_heatmap guardado
-
-==================================================
-Estación: GRAH
-  Chunk representativo: GRAH_chunk_127.parquet
-Predicting: |          | 0/? [00:00<?, ?it/s]Predicting: |          | 0/? [00:00<?, ?it/s]Predicting DataLoader 0:   0%|          | 0/1 [00:00<?, ?it/s]Predicting DataLoader 0: 100%|██████████| 1/1 [00:00<00:00, 109.75it/s]Predicting DataLoader 0: 100%|██████████| 1/1 [00:00<00:00, 107.14it/s]
-  [OK] Feature importance → /home/alvamau/forecast/ionosonde_coverage/inference/results/explainability_helio/GRAH_feature_importance.parquet
-  [OK] Attention map → /home/alvamau/forecast/ionosonde_coverage/inference/results/explainability_helio/GRAH_attention.parquet
-  [OK] Plot variable selection guardado
-  [OK] Plot attention_all guardado
-  [OK] Plot attention_heatmap guardado
-
-==================================================
-Estación: PRUH
-  Chunk representativo: PRUH_chunk_400.parquet
-Predicting: |          | 0/? [00:00<?, ?it/s]Predicting: |          | 0/? [00:00<?, ?it/s]Predicting DataLoader 0:   0%|          | 0/1 [00:00<?, ?it/s]Predicting DataLoader 0: 100%|██████████| 1/1 [00:00<00:00, 110.77it/s]Predicting DataLoader 0: 100%|██████████| 1/1 [00:00<00:00, 107.95it/s]
-  [OK] Feature importance → /home/alvamau/forecast/ionosonde_coverage/inference/results/explainability_helio/PRUH_feature_importance.parquet
-  [OK] Attention map → /home/alvamau/forecast/ionosonde_coverage/inference/results/explainability_helio/PRUH_attention.parquet
-  [OK] Plot variable selection guardado
-  [OK] Plot attention_all guardado
-  [OK] Plot attention_heatmap guardado
-
-==================================================
-Estación: EGLI
-  Chunk representativo: EGLI_chunk_81.parquet
-Predicting: |          | 0/? [00:00<?, ?it/s]Predicting: |          | 0/? [00:00<?, ?it/s]Predicting DataLoader 0:   0%|          | 0/1 [00:00<?, ?it/s]Predicting DataLoader 0: 100%|██████████| 1/1 [00:00<00:00, 111.19it/s]Predicting DataLoader 0: 100%|██████████| 1/1 [00:00<00:00, 108.37it/s]
-  [OK] Feature importance → /home/alvamau/forecast/ionosonde_coverage/inference/results/explainability_helio/EGLI_feature_importance.parquet
-  [OK] Attention map → /home/alvamau/forecast/ionosonde_coverage/inference/results/explainability_helio/EGLI_attention.parquet
-  [OK] Plot variable selection guardado
-  [OK] Plot attention_all guardado
-  [OK] Plot attention_heatmap guardado
-
-[DONE] Explainability completa.
