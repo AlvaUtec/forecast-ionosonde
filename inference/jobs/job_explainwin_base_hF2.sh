@@ -2,7 +2,7 @@
 #SBATCH -J TFTwin_base_hF2
 #SBATCH -p mit_normal_gpu
 #SBATCH -c 8
-#SBATCH -t 0-04:00
+#SBATCH -t 0-01:00
 #SBATCH --mem=64G
 #SBATCH -G l40s:1
 #SBATCH -o /home/alvamau/forecast/ionosonde_coverage/inference/jobs/logs/explainwin_base_hF2_%j.out
@@ -19,7 +19,7 @@ export SLURM_NTASKS_PER_NODE=1
 cd /home/alvamau/forecast/ionosonde_coverage
 mkdir -p inference/jobs/logs
 
-echo "=== EXPLAIN MULTI-VENTANA BASE — target hF2 — 40 ventanas/estacion sobre test 2024-2025 ==="
+echo "=== EXPLAIN MULTI-VENTANA BASE — target hF2 — 300 ventanas/estacion sobre test 2024-2025 ==="
 python -u inference/scripts/explain_tft_windows.py \
     --ckpt last --model_name TFT_Exp_21_Dias_Base_hF2 --days 21 --no_scalef2 --target hF2 \
-    --n_windows 40 --period test --seed 42
+    --n_windows 300 --period test --seed 42
