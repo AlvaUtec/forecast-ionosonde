@@ -92,3 +92,6 @@ Estacion JICA
 =======================================================
 Estacion GRAH
   n=16,539 horas | drivers: ['foF2', 'hmF2', 'yF2', 'scaleF2', 'Kp', 'F10.7obs'] | 2024-01-02 → 2025-12-31
+    foF2       Granger F=    54.24 (p=1.11e-16) | ΔR²=+0.0078 | TE=0.0128 nats (p=0.000, z=+7.0)
+    hmF2       Granger F=    12.05 (p=1.47e-13) | ΔR²=-0.0012 | TE=0.0044 nats (p=0.000, z=+3.3)
+    yF2        Granger F=     5.94 (p=3.25e-06) | ΔR²=+0.0024 | TE=0.0012 nats (p=0.030, z=+2.0)

@@ -22,3 +22,4 @@ Estacion JICA
     hF2        Granger F=     2.49 (p=2.09e-02) | ΔR²=+0.0060 | TE=0.0044 nats (p=0.150, z=+1.0)
     yF2        Granger F=     6.82 (p=3.26e-07) | ΔR²=+0.0021 | TE=0.0101 nats (p=0.005, z=+4.9)
     scaleF2    Granger F=     9.35 (p=3.21e-10) | ΔR²=+0.0015 | TE=0.0094 nats (p=0.005, z=+4.1)
+    Kp         Granger F=     3.99 (p=5.43e-04) | ΔR²=+0.0035 | TE=0.0032 nats (p=0.000, z=+5.3)
