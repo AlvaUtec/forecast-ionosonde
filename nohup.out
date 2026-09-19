@@ -7,3 +7,18 @@ Salida: /home/alvamau/forecast/ionosonde_coverage/inference/results/causality/hm
 =======================================================
 Estacion MILL
   n=16,564 horas | drivers: ['foF2', 'hF2', 'yF2', 'scaleF2', 'Kp', 'F10.7obs'] | 2024-01-02 → 2025-12-31
+    foF2       Granger F=    76.96 (p=1.11e-16) | ΔR²=+0.0029 | TE=0.0139 nats (p=0.000, z=+3.8)
+    hF2        Granger F=    15.02 (p=1.11e-16) | ΔR²=-0.0079 | TE=0.0027 nats (p=0.855, z=-0.7)
+    yF2        Granger F=    26.03 (p=1.11e-16) | ΔR²=-0.0040 | TE=0.0034 nats (p=0.005, z=+3.8)
+    scaleF2    Granger F=    77.53 (p=1.11e-16) | ΔR²=-0.0034 | TE=0.0096 nats (p=0.000, z=+15.5)
+    Kp         Granger F=    20.59 (p=1.11e-16) | ΔR²=-0.0091 | TE=0.0051 nats (p=0.000, z=+28.7)
+    F10.7obs   Granger F=     2.26 (p=3.51e-02) | ΔR²=-0.0003 | TE=0.0014 nats (p=0.000, z=+3.4)
+  [12680s]
+
+=======================================================
+Estacion JICA
+  n=4,615 horas | drivers: ['foF2', 'hF2', 'yF2', 'scaleF2', 'Kp', 'F10.7obs'] | 2025-04-03 → 2025-12-15
+    foF2       Granger F=    20.30 (p=1.11e-16) | ΔR²=+0.0032 | TE=0.0145 nats (p=0.000, z=+6.9)
+    hF2        Granger F=     2.49 (p=2.09e-02) | ΔR²=+0.0060 | TE=0.0044 nats (p=0.150, z=+1.0)
+    yF2        Granger F=     6.82 (p=3.26e-07) | ΔR²=+0.0021 | TE=0.0101 nats (p=0.005, z=+4.9)
+    scaleF2    Granger F=     9.35 (p=3.21e-10) | ΔR²=+0.0015 | TE=0.0094 nats (p=0.005, z=+4.1)
