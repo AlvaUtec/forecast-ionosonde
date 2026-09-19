@@ -84,3 +84,11 @@ Estacion JICA
     foF2       Granger F=    31.19 (p=1.11e-16) | ΔR²=+0.0103 | TE=0.0293 nats (p=0.000, z=+9.7)
     hmF2       Granger F=    61.92 (p=1.11e-16) | ΔR²=+0.0144 | TE=0.0302 nats (p=0.000, z=+9.7)
     yF2        Granger F=    14.48 (p=2.22e-16) | ΔR²=+0.0001 | TE=0.0102 nats (p=0.000, z=+8.3)
+    scaleF2    Granger F=    14.04 (p=6.66e-16) | ΔR²=-0.0058 | TE=0.0119 nats (p=0.000, z=+13.7)
+    Kp         Granger F=     3.32 (p=2.92e-03) | ΔR²=+0.0034 | TE=0.0037 nats (p=0.000, z=+6.8)
+    F10.7obs   Granger F=     1.64 (p=1.31e-01) | ΔR²=-0.0096 | TE=0.0013 nats (p=0.135, z=+1.2)
+  [2685s]
+
+=======================================================
+Estacion GRAH
+  n=16,539 horas | drivers: ['foF2', 'hmF2', 'yF2', 'scaleF2', 'Kp', 'F10.7obs'] | 2024-01-02 → 2025-12-31
