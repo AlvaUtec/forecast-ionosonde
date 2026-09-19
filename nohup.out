@@ -1,0 +1,9 @@
+======================================================================
+CAUSALIDAD — target hmF2 | periodo test | lags(h) [1, 2, 3, 6, 12, 24]
+Drivers candidatos: ['foF2', 'hF2', 'yF2', 'scaleF2', 'Kp', 'F10.7obs']
+Salida: /home/alvamau/forecast/ionosonde_coverage/inference/results/causality/hmF2
+======================================================================
+
+=======================================================
+Estacion MILL
+  n=16,564 horas | drivers: ['foF2', 'hF2', 'yF2', 'scaleF2', 'Kp', 'F10.7obs'] | 2024-01-02 → 2025-12-31
