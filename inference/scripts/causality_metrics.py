@@ -38,7 +38,19 @@ Salida:
     inference/results/causality/{target}/_config.json
 """
 
-import os, glob, json, argparse, warnings, time
+import os
+
+# IMPORTANTE: esto va ANTES de importar numpy/sklearn. En el login node, el
+# limite de procesos por usuario (`ulimit -u`) hace que OpenMP falle con
+#   libgomp: Thread creation failed: Resource temporarily unavailable
+# en cuanto sklearn intenta abrir un pool grande de hilos. Limitarlos aqui
+# arregla el crash y apenas afecta al tiempo total (el cuello de botella son
+# los surrogates, que van en serie).
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+           "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_v, "4")
+
+import glob, json, argparse, warnings, time
 import numpy as np
 import pandas as pd
 from scipy import stats
