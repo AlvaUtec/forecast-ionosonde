@@ -95,3 +95,31 @@ Estacion GRAH
     foF2       Granger F=    54.24 (p=1.11e-16) | ΔR²=+0.0078 | TE=0.0128 nats (p=0.000, z=+7.0)
     hmF2       Granger F=    12.05 (p=1.47e-13) | ΔR²=-0.0012 | TE=0.0044 nats (p=0.000, z=+3.3)
     yF2        Granger F=     5.94 (p=3.25e-06) | ΔR²=+0.0024 | TE=0.0012 nats (p=0.030, z=+2.0)
+    scaleF2    Granger F=     7.86 (p=1.79e-08) | ΔR²=+0.0003 | TE=0.0018 nats (p=0.005, z=+3.0)
+    Kp         Granger F=    19.09 (p=1.11e-16) | ΔR²=+0.0023 | TE=0.0024 nats (p=0.000, z=+15.3)
+    F10.7obs   Granger F=     2.42 (p=2.42e-02) | ΔR²=+0.0038 | TE=0.0005 nats (p=0.080, z=+2.1)
+  [3184s]
+
+=======================================================
+Estacion PRUH
+  n=17,520 horas | drivers: ['foF2', 'hmF2', 'yF2', 'scaleF2', 'Kp', 'F10.7obs'] | 2024-01-02 → 2025-12-31
+    foF2       Granger F=    78.57 (p=1.11e-16) | ΔR²=+0.0181 | TE=0.0208 nats (p=0.000, z=+4.7)
+    hmF2       Granger F=    78.95 (p=1.11e-16) | ΔR²=+0.0066 | TE=0.0157 nats (p=0.000, z=+8.2)
+    yF2        Granger F=     7.35 (p=7.16e-08) | ΔR²=-0.0022 | TE=0.0011 nats (p=0.025, z=+2.8)
+    scaleF2    Granger F=    19.61 (p=1.11e-16) | ΔR²=-0.0045 | TE=0.0027 nats (p=0.000, z=+4.4)
+    Kp         Granger F=    28.16 (p=1.11e-16) | ΔR²=+0.0036 | TE=0.0048 nats (p=0.000, z=+13.7)
+    F10.7obs   Granger F=     0.28 (p=9.47e-01) | ΔR²=-0.0017 | TE=0.0002 nats (p=0.400, z=+0.1)
+  [2923s]
+
+=======================================================
+Estacion EGLI
+  n=15,759 horas | drivers: ['foF2', 'hmF2', 'yF2', 'scaleF2', 'Kp', 'F10.7obs'] | 2024-01-16 → 2025-12-31
+    foF2       Granger F=    74.39 (p=1.11e-16) | ΔR²=-0.0204 | TE=0.0189 nats (p=0.000, z=+11.2)
+    hmF2       Granger F=    65.98 (p=1.11e-16) | ΔR²=-0.0109 | TE=0.0279 nats (p=0.000, z=+12.0)
+    yF2        Granger F=    14.15 (p=3.33e-16) | ΔR²=-0.0161 | TE=0.0063 nats (p=0.000, z=+15.2)
+    scaleF2    Granger F=     6.43 (p=8.89e-07) | ΔR²=-0.0060 | TE=0.0043 nats (p=0.000, z=+10.8)
+    Kp         Granger F=    12.37 (p=6.01e-14) | ΔR²=-0.0219 | TE=0.0030 nats (p=0.000, z=+18.1)
+    F10.7obs   Granger F=     0.84 (p=5.37e-01) | ΔR²=-0.0232 | TE=0.0003 nats (p=0.670, z=-0.5)
+  [3140s]
+
+[DONE] 30 filas → /home/alvamau/forecast/ionosonde_coverage/inference/results/causality/hF2/causalidad.parquet
