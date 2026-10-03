@@ -1,0 +1,49 @@
+"""Seleccion de checkpoint por MEJOR val_loss real (modo --ckpt bestval).
+
+Por que existe: en los modelos v3 el val_loss toca fondo en las epocas 1-3 y
+luego sube, asi que 'last' (epoca 10) es un modelo sobreajustado. Y el
+'best-epoch=*.ckpt' de Lightning no es fiable entre corridas reanudadas.
+
+Como elige: lee checkpoints/{MODEL}/resume_log.csv (global_step -> val_loss de
+cada corrida), abre cada .ckpt del directorio para leer su global_step, y
+devuelve el archivo cuyo global_step tiene el val_loss mas bajo. No depende
+del numero de epoca del nombre del archivo.
+"""
+import os, glob, csv
+
+
+def resolve_bestval_ckpt(ckpt_dir):
+    import torch
+    log_path = os.path.join(os.path.dirname(ckpt_dir.rstrip("/")), "resume_log.csv")
+    if not os.path.exists(log_path):
+        raise FileNotFoundError(f"--ckpt bestval necesita {log_path}")
+    step2val = {}
+    with open(log_path) as f:
+        for row in csv.DictReader(f):
+            try:
+                step2val[int(row["global_step"])] = float(row["val_loss"])
+            except (ValueError, KeyError):
+                continue
+    cands = []
+    for path in sorted(glob.glob(os.path.join(ckpt_dir, "*.ckpt"))):
+        try:
+            ck = torch.load(path, map_location="cpu", weights_only=False)
+            step = int(ck["global_step"])
+        except Exception as e:
+            print(f"    [bestval] no se pudo leer {os.path.basename(path)}: {e}", flush=True)
+            continue
+        val = step2val.get(step)
+        print(f"    [bestval] {os.path.basename(path):45s} step={step:>6d} "
+              f"val_loss={'?' if val is None else f'{val:.6f}'}", flush=True)
+        if val is not None:
+            # a igualdad de val_loss, preferir el archivo 'last-epoch'
+            cands.append((val, not os.path.basename(path).startswith("last-epoch"), path))
+    if not cands:
+        raise RuntimeError(f"Ningun .ckpt de {ckpt_dir} coincide con resume_log.csv")
+    val, _, path = min(cands)
+    best_logged = min(step2val.values())
+    if val > best_logged + 1e-9:
+        print(f"    [bestval] AVISO: el mejor val_loss del log ({best_logged:.6f}) ya no "
+              f"tiene archivo; se usa el mejor disponible ({val:.6f}).", flush=True)
+    print(f"[+] bestval -> {os.path.basename(path)} (val_loss={val:.6f})", flush=True)
+    return os.path.basename(path)

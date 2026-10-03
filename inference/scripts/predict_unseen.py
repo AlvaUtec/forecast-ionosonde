@@ -62,6 +62,8 @@ class StopAfterNEpochs(Callback):
 parser = argparse.ArgumentParser()
 parser.add_argument('--stations',   nargs='+', default=['PRUH', 'EGLI'])
 parser.add_argument('--ckpt',       type=str,  default='last')
+parser.add_argument('--results_dir', type=str, default='results',
+                    help="Subcarpeta de inference/ donde se escribe (p.ej. results_v3)")
 parser.add_argument('--model_name', type=str,  default='TFT_Exp_21_Dias')
 parser.add_argument('--days',       type=int,  default=21)
 parser.add_argument('--use_helio_params', action='store_true',
@@ -81,7 +83,7 @@ WORK_DIR         = os.path.join(BASE_DIR, "checkpoints")
 TARGET_COL       = args.target
 
 UNSEEN_SUBDIR    = "unseen_helio" if args.use_helio_params else "unseen"
-OUT_DIR          = os.path.join(BASE_DIR, "inference", "results", UNSEEN_SUBDIR)
+OUT_DIR          = os.path.join(BASE_DIR, "inference", args.results_dir, UNSEEN_SUBDIR)
 if TARGET_COL != 'foF2':
     OUT_DIR = os.path.join(OUT_DIR, TARGET_COL)
 
@@ -184,7 +186,12 @@ def resolve_last_ckpt(ckpt_dir):
 
 # ── MODELO ────────────────────────────────────────────────────────────────────
 ckpt_dir = os.path.join(WORK_DIR, args.model_name, "checkpoints")
-if args.ckpt == 'last':
+if args.ckpt == 'bestval':
+    from ckpt_utils import resolve_bestval_ckpt
+    ckpt_file = resolve_bestval_ckpt(ckpt_dir)
+elif args.ckpt.endswith('.ckpt'):
+    ckpt_file = args.ckpt
+elif args.ckpt == 'last':
     ckpt_file = resolve_last_ckpt(ckpt_dir)
 else:
     candidates = glob.glob(os.path.join(ckpt_dir, "best-epoch=*.ckpt"))
