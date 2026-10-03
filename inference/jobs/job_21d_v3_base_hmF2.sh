@@ -30,38 +30,57 @@ MAX_EPOCHS_TARGET=10
 MODEL_NAME="TFT_Exp_21_Dias_Base_v3_hmF2"
 CKPT_DIR="checkpoints/${MODEL_NAME}/checkpoints"
 
-epoca_actual () {
-    ls "$CKPT_DIR"/last-epoch=*.ckpt 2>/dev/null \
-      | sed -E 's/.*last-epoch=([0-9]+)\.ckpt/\1/' | sort -n | tail -1
+RESUME_LOG="checkpoints/${MODEL_NAME}/resume_log.csv"
+BATCHES_PER_RUN=4000
+
+# El progreso se mide con el global_step de resume_log.csv, NO con el numero de
+# epoca del nombre del .ckpt: Lightning a veces repite o salta ese numero entre
+# corridas reanudadas (run 4 del 20-sep: cargo last-epoch=3 y volvio a escribir
+# last-epoch=3, la guarda antigua lo tomo por "resume roto" y aborto con el
+# entrenamiento sano: global_step 12000 -> 16000).
+paso_actual () {
+    if [ -f "$RESUME_LOG" ]; then
+        tail -n +2 "$RESUME_LOG" | awk -F, 'NF>=5 {s=$5} END {print s+0}'
+    else
+        echo 0
+    fi
 }
 
-BEFORE=$(epoca_actual); BEFORE=${BEFORE:-(-1)}
-echo "=== v3 base hmF2 — epoca antes de esta corrida: $BEFORE (objetivo $MAX_EPOCHS_TARGET) ==="
+TARGET_STEP=$((MAX_EPOCHS_TARGET * BATCHES_PER_RUN))
+BEFORE=$(paso_actual)
+echo "=== v3 base hmF2 — global_step antes de esta corrida: $BEFORE (objetivo $TARGET_STEP) ==="
+
+if [ "$BEFORE" -ge "$TARGET_STEP" ]; then
+    echo "Objetivo ya alcanzado; no se entrena."
+    exit 0
+fi
 
 python -u train_tft_v3.py --days 21 --name "$MODEL_NAME" --batch 256 --no_scalef2 --target hmF2 \
-    --batches_per_run 4000 --max_total_epochs 500
+    --batches_per_run $BATCHES_PER_RUN --max_total_epochs 500
 TRAIN_RC=$?
 
-AFTER=$(epoca_actual); AFTER=${AFTER:-(-1)}
-echo "=== epoca despues de esta corrida: $AFTER ==="
+AFTER=$(paso_actual)
+echo "=== global_step despues de esta corrida: $AFTER ==="
 
 if [ $TRAIN_RC -ne 0 ]; then
     echo "El entrenamiento devolvio $TRAIN_RC — NO se reencola."
     exit $TRAIN_RC
 fi
 
-# GUARDA DE SEGURIDAD: si la epoca no avanzo, el resume esta roto otra vez.
-# Parar aqui en vez de reencolar para siempre.
+# GUARDA DE SEGURIDAD: si el global_step no avanzo, el resume esta roto otra vez.
 if [ "$AFTER" -le "$BEFORE" ]; then
-    echo "!!! La epoca NO avanzo ($BEFORE -> $AFTER). El resume esta roto."
-    echo "!!! Revisa checkpoints/${MODEL_NAME}/resume_log.csv y los .ckpt sueltos en checkpoints/."
-    echo "!!! NO se reencola."
+    echo "!!! El global_step NO avanzo ($BEFORE -> $AFTER). El resume esta roto."
+    echo "!!! Revisa $RESUME_LOG. NO se reencola."
     exit 1
 fi
 
-if [ "$AFTER" -lt "$MAX_EPOCHS_TARGET" ]; then
-    echo "Epoca $AFTER < objetivo $MAX_EPOCHS_TARGET → reencolando."
+if [ "$AFTER" -lt "$TARGET_STEP" ]; then
+    echo "global_step $AFTER < objetivo $TARGET_STEP → reencolando."
     sbatch inference/jobs/job_21d_v3_base_hmF2.sh
 else
-    echo "Objetivo de $MAX_EPOCHS_TARGET epocas alcanzado."
+    echo "Objetivo de $MAX_EPOCHS_TARGET epocas alcanzado. Lanzando re-evaluacion y notebooks."
+    mkdir -p inference/jobs/logs
+    EV=$(sbatch --parsable -J v3eval_base_hmF2 inference/jobs/job_v3_eval.sh base hmF2)
+    NB=$(sbatch --parsable --dependency=afterany:$EV inference/jobs/job_v3_notebooks.sh)
+    echo "v3eval_base_hmF2 -> $EV ; v3_notebooks -> $NB"
 fi
