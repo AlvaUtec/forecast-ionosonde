@@ -70,13 +70,37 @@ parser.add_argument('--use_helio_params', action='store_true',
 parser.add_argument('--no_scalef2', action='store_true',
                     help="Excluye scaleF2 de las past covariates")
 parser.add_argument('--target', type=str, default='foF2',
-                    choices=['foF2', 'hF2', 'hmF2'],
+                    choices=['foF2', 'hF2', 'hmF2', 'TEC'],
                     help="Variable objetivo a pronosticar (foF2, hF2=h'F2, o hmF2)")
+parser.add_argument('--scalers', type=str, default='refit', choices=['refit', 'ckpt'],
+                    help="refit: reajusta Scaler() sobre train (v3). ckpt: carga checkpoints/{MODEL}/scalers.pkl (v4)")
+parser.add_argument('--median', action='store_true',
+                    help="Usa la mediana (q0.50) en vez de una muestra de num_samples=1")
+parser.add_argument('--data_dir', type=str, default='TFT_Chunks_Ready',
+                    help="Carpeta de chunks (TFT_Chunks_TEC para los experimentos con TEC)")
+parser.add_argument('--covs', nargs='*', default=None,
+                    help="Reemplaza la lista de past covariates (p.ej. --covs tec_missing para TEC univariado)")
+parser.add_argument('--extra_covs', nargs='*', default=[],
+                    help="Covariables extra a agregar (p.ej. --extra_covs TEC)")
+parser.add_argument('--slot', type=str, default=None, choices=['base', 'helio'],
+                    help="Carpeta de salida: 'helio' escribe en *_helio aunque el modelo no use Kp/F10.7 (pares con/sin TEC)")
 args = parser.parse_args()
+
+
+class TrainLossMeter(Callback):
+    """Stub para deserializar modelos entrenados con train_tft_v4.py."""
+    def __init__(self):
+        self.total, self.n = 0.0, 0
+
+    def state_dict(self):
+        return {}
+
+    def load_state_dict(self, state_dict):
+        pass
 
 # ── CONFIG ─────────────────────────────────────────────────────────────────────
 BASE_DIR         = "/home/alvamau/forecast/ionosonde_coverage"
-DATA_DIR         = os.path.join(BASE_DIR, "TFT_Chunks_Ready")
+DATA_DIR         = os.path.join(BASE_DIR, args.data_dir)
 HELIO_DIR        = os.path.join(BASE_DIR, "TFT_Chunks_Helio")
 WORK_DIR         = os.path.join(BASE_DIR, "checkpoints")
 
@@ -84,7 +108,7 @@ TARGET_COL       = args.target
 
 # Carpeta de salida: _helio si el flag está activo, más subcarpeta de target
 # si no es foF2 (para no pisar los resultados del modelo original)
-TEST_SUBDIR      = "test_helio" if args.use_helio_params else "test"
+TEST_SUBDIR      = "test_helio" if (args.use_helio_params if args.slot is None else args.slot == 'helio') else "test"
 OUT_DIR          = os.path.join(BASE_DIR, "inference", args.results_dir, TEST_SUBDIR, args.ckpt)
 if TARGET_COL != 'foF2':
     OUT_DIR = os.path.join(OUT_DIR, TARGET_COL)
@@ -103,6 +127,9 @@ ALL_IONO_COLS = ['foF2', 'hF2', 'hmF2', 'yF2', 'scaleF2']
 PAST_COV_COLS = [c for c in ALL_IONO_COLS if c != TARGET_COL] + ['is_missing']
 if args.no_scalef2 and 'scaleF2' in PAST_COV_COLS:
     PAST_COV_COLS = [c for c in PAST_COV_COLS if c != 'scaleF2']
+if args.covs is not None:
+    PAST_COV_COLS = list(args.covs)
+PAST_COV_COLS += [c for c in args.extra_covs if c not in PAST_COV_COLS and c != TARGET_COL]
 HELIO_COLS = ['Kp', 'F10.7obs']
 
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -184,6 +211,9 @@ print(f"  Train: {len(train_t)} series | Test: {len(test_t)} series")
 
 scaler_t = Scaler(); scaler_p = Scaler()
 scaler_t.fit(train_t); scaler_p.fit(train_p)
+if args.scalers == 'ckpt':
+    from ckpt_utils import load_training_scalers
+    scaler_t, scaler_p = load_training_scalers(WORK_DIR, args.model_name)
 
 test_t_sc = [s.astype(np.float32) for s in scaler_t.transform(test_t)]
 test_p_sc = [s.astype(np.float32) for s in scaler_p.transform(test_p)]
@@ -249,7 +279,8 @@ for coord_key, series_list in station_map.items():
     print(f"\n  Estación: {station_name} — {len(series_list)} chunks de test")
 
     for chunk_idx, (ts_sc, tp_sc, ts_orig) in enumerate(series_list):
-        ts_real = scaler_t.inverse_transform(ts_sc)
+        # con --scalers ckpt la verdad es el chunk crudo; con refit se mantiene el comportamiento v3
+        ts_real = t_orig if args.scalers == 'ckpt' else scaler_t.inverse_transform(ts_sc)
         n_steps = len(ts_sc) - INPUT_CHUNK
         if n_steps <= 0:
             continue
@@ -268,11 +299,15 @@ for coord_key, series_list in station_map.items():
                     series          = ctx_t,
                     past_covariates = ctx_p,
                     num_samples     = 1,
+                    predict_likelihood_parameters = args.median,
                 )
             except Exception as e:
                 print(f"    [SKIP step {step}] {e}")
                 continue
 
+            if args.median:
+                from ckpt_utils import median_series
+                pred = median_series(pred, TARGET_COL)
             pred_real = scaler_t.inverse_transform(pred)
             true_window = ts_real[end_ctx: end_ctx + FORECAST_HORIZON]
 

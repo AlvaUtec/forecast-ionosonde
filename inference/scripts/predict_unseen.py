@@ -71,18 +71,30 @@ parser.add_argument('--use_helio_params', action='store_true',
 parser.add_argument('--no_scalef2', action='store_true',
                     help="Excluye scaleF2 de las past covariates")
 parser.add_argument('--target', type=str, default='foF2',
-                    choices=['foF2', 'hF2', 'hmF2'],
+                    choices=['foF2', 'hF2', 'hmF2', 'TEC'],
                     help="Variable objetivo a pronosticar (foF2, hF2=h'F2, o hmF2)")
+parser.add_argument('--scalers', type=str, default='refit', choices=['refit', 'ckpt'],
+                    help="refit: reajusta Scaler() sobre train (v3). ckpt: carga checkpoints/{MODEL}/scalers.pkl (v4)")
+parser.add_argument('--median', action='store_true',
+                    help="Usa la mediana (q0.50) en vez de una muestra de num_samples=1")
+parser.add_argument('--data_dir', type=str, default='TFT_Chunks_Ready',
+                    help="Carpeta de chunks (TFT_Chunks_TEC para los experimentos con TEC)")
+parser.add_argument('--covs', nargs='*', default=None,
+                    help="Reemplaza la lista de past covariates (p.ej. --covs tec_missing para TEC univariado)")
+parser.add_argument('--extra_covs', nargs='*', default=[],
+                    help="Covariables extra a agregar (p.ej. --extra_covs TEC)")
+parser.add_argument('--slot', type=str, default=None, choices=['base', 'helio'],
+                    help="Carpeta de salida: 'helio' escribe en *_helio aunque el modelo no use Kp/F10.7 (pares con/sin TEC)")
 args = parser.parse_args()
 
 BASE_DIR         = "/home/alvamau/forecast/ionosonde_coverage"
-DATA_DIR         = os.path.join(BASE_DIR, "TFT_Chunks_Ready")
+DATA_DIR         = os.path.join(BASE_DIR, args.data_dir)
 HELIO_DIR        = os.path.join(BASE_DIR, "TFT_Chunks_Helio")
 WORK_DIR         = os.path.join(BASE_DIR, "checkpoints")
 
 TARGET_COL       = args.target
 
-UNSEEN_SUBDIR    = "unseen_helio" if args.use_helio_params else "unseen"
+UNSEEN_SUBDIR    = "unseen_helio" if (args.use_helio_params if args.slot is None else args.slot == 'helio') else "unseen"
 OUT_DIR          = os.path.join(BASE_DIR, "inference", args.results_dir, UNSEEN_SUBDIR)
 if TARGET_COL != 'foF2':
     OUT_DIR = os.path.join(OUT_DIR, TARGET_COL)
@@ -94,11 +106,26 @@ FORECAST_HORIZON = 24
 MIN_LENGTH       = INPUT_CHUNK + FORECAST_HORIZON
 TRAIN_END        = pd.Timestamp('2022-12-31 23:59:59')
 
+
+class TrainLossMeter(Callback):
+    """Stub para deserializar modelos entrenados con train_tft_v4.py."""
+    def __init__(self):
+        self.total, self.n = 0.0, 0
+
+    def state_dict(self):
+        return {}
+
+    def load_state_dict(self, state_dict):
+        pass
+
 # ── Columnas de past covariates (dinámicas según target y flags) ──────────────
 ALL_IONO_COLS = ['foF2', 'hF2', 'hmF2', 'yF2', 'scaleF2']
 PAST_COV_COLS = [c for c in ALL_IONO_COLS if c != TARGET_COL] + ['is_missing']
 if args.no_scalef2 and 'scaleF2' in PAST_COV_COLS:
     PAST_COV_COLS = [c for c in PAST_COV_COLS if c != 'scaleF2']
+if args.covs is not None:
+    PAST_COV_COLS = list(args.covs)
+PAST_COV_COLS += [c for c in args.extra_covs if c not in PAST_COV_COLS and c != TARGET_COL]
 HELIO_COLS = ['Kp', 'F10.7obs']
 
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -169,6 +196,9 @@ for station in STATIONS_TRAIN:
 
 scaler_t = Scaler(); scaler_p = Scaler()
 scaler_t.fit(train_t); scaler_p.fit(train_p)
+if args.scalers == 'ckpt':
+    from ckpt_utils import load_training_scalers
+    scaler_t, scaler_p = load_training_scalers(WORK_DIR, args.model_name)
 
 def resolve_last_ckpt(ckpt_dir):
     """'last.ckpt' no siempre existe (Darts a veces solo guarda
@@ -219,7 +249,7 @@ for station in args.stations:
 
         ts_sc = scaler_t.transform(ts_t).astype(np.float32)
         tp_sc = scaler_p.transform(ts_p).astype(np.float32)
-        ts_real = scaler_t.inverse_transform(ts_sc)
+        ts_real = ts_t if args.scalers == 'ckpt' else scaler_t.inverse_transform(ts_sc)
 
         n_steps = len(ts_sc) - INPUT_CHUNK
         for step in range(0, n_steps, FORECAST_HORIZON):
@@ -231,7 +261,11 @@ for station in args.stations:
 
             try:
                 pred      = model.predict(n=FORECAST_HORIZON, series=ctx_t,
-                                          past_covariates=ctx_p, num_samples=1)
+                                          past_covariates=ctx_p, num_samples=1,
+                                          predict_likelihood_parameters=args.median)
+                if args.median:
+                    from ckpt_utils import median_series
+                    pred = median_series(pred, TARGET_COL)
                 pred_real = scaler_t.inverse_transform(pred)
                 true_win  = ts_real[end_ctx: end_ctx + FORECAST_HORIZON]
                 pred_vals = pred_real.to_dataframe()

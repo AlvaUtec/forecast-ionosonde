@@ -47,3 +47,28 @@ def resolve_bestval_ckpt(ckpt_dir):
               f"tiene archivo; se usa el mejor disponible ({val:.6f}).", flush=True)
     print(f"[+] bestval -> {os.path.basename(path)} (val_loss={val:.6f})", flush=True)
     return os.path.basename(path)
+
+
+def load_training_scalers(work_dir, model_name):
+    """Carga los scalers con los que se ENTRENO el modelo (checkpoints/{MODEL}/scalers.pkl).
+    Con los modelos v4 (Scaler(global_fit=True)) es la unica forma correcta de escalar
+    en inferencia: un unico min-max por variable, el mismo que vio el modelo."""
+    import pickle
+    path = os.path.join(work_dir, model_name, "scalers.pkl")
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"--scalers ckpt necesita {path}")
+    with open(path, "rb") as f:
+        scaler_t, scaler_p = pickle.load(f)
+    gt, gp = getattr(scaler_t, "_global_fit", None), getattr(scaler_p, "_global_fit", None)
+    print(f"[+] scalers de entrenamiento cargados de {path} (global_fit: target={gt}, past={gp})", flush=True)
+    return scaler_t, scaler_p
+
+
+def median_series(pred, target_col):
+    """pred obtenido con predict_likelihood_parameters=True (componentes q0.10, q0.50, q0.90)
+    -> serie univariada con la mediana, con el nombre del target, lista para inverse_transform."""
+    import numpy as np
+    from darts import TimeSeries
+    v = pred.values(copy=True).reshape(len(pred), -1)
+    med = v[:, v.shape[1] // 2] if v.shape[1] > 1 else v[:, 0]
+    return TimeSeries.from_times_and_values(pred.time_index, med.astype(np.float32), columns=[target_col])

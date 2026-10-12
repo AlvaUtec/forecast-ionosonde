@@ -95,6 +95,18 @@ VAL_END          = pd.Timestamp('2023-12-31 23:59:59')
 YEAR_START       = pd.Timestamp(f'{args.year}-01-01')
 YEAR_END         = pd.Timestamp(f'{args.year}-12-31 23:59:59')
 
+
+class TrainLossMeter(Callback):
+    """Stub para deserializar modelos entrenados con train_tft_v4.py."""
+    def __init__(self):
+        self.total, self.n = 0.0, 0
+
+    def state_dict(self):
+        return {}
+
+    def load_state_dict(self, state_dict):
+        pass
+
 # ── Columnas de past covariates (dinámicas según target y flags) ──────────────
 ALL_IONO_COLS = ['foF2', 'hF2', 'hmF2', 'yF2', 'scaleF2']
 PAST_COV_COLS = [c for c in ALL_IONO_COLS if c != TARGET_COL] + ['is_missing']

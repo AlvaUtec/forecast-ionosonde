@@ -72,6 +72,18 @@ class StopAfterNEpochs(Callback):
         pass
 
 
+
+class TrainLossMeter(Callback):
+    """Stub para deserializar modelos entrenados con train_tft_v4.py."""
+    def __init__(self):
+        self.total, self.n = 0.0, 0
+
+    def state_dict(self):
+        return {}
+
+    def load_state_dict(self, state_dict):
+        pass
+
 # ── ARGS ───────────────────────────────────────────────────────────────────────
 parser = argparse.ArgumentParser()
 parser.add_argument('--ckpt',       type=str, default='last')
@@ -84,7 +96,7 @@ parser.add_argument('--use_helio_params', action='store_true',
 parser.add_argument('--no_scalef2', action='store_true',
                     help="Excluye scaleF2 de las past covariates")
 parser.add_argument('--target', type=str, default='foF2',
-                    choices=['foF2', 'hF2', 'hmF2'])
+                    choices=['foF2', 'hF2', 'hmF2', 'TEC'])
 parser.add_argument('--n_windows', type=int, default=40,
                     help="Ventanas a muestrear por estacion")
 parser.add_argument('--period', type=str, default='test',
@@ -93,16 +105,28 @@ parser.add_argument('--period', type=str, default='test',
 parser.add_argument('--seed', type=int, default=42)
 parser.add_argument('--stations', nargs='*', default=None,
                     help="Por defecto: MILL JICA GRAH PRUH EGLI")
+parser.add_argument('--scalers', type=str, default='refit', choices=['refit', 'ckpt'],
+                    help="refit: reajusta Scaler() sobre train (v3). ckpt: carga checkpoints/{MODEL}/scalers.pkl (v4)")
+parser.add_argument('--median', action='store_true',
+                    help="Usa la mediana (q0.50) en vez de una muestra de num_samples=1")
+parser.add_argument('--data_dir', type=str, default='TFT_Chunks_Ready',
+                    help="Carpeta de chunks (TFT_Chunks_TEC para los experimentos con TEC)")
+parser.add_argument('--covs', nargs='*', default=None,
+                    help="Reemplaza la lista de past covariates (p.ej. --covs tec_missing para TEC univariado)")
+parser.add_argument('--extra_covs', nargs='*', default=[],
+                    help="Covariables extra a agregar (p.ej. --extra_covs TEC)")
+parser.add_argument('--slot', type=str, default=None, choices=['base', 'helio'],
+                    help="Carpeta de salida: 'helio' escribe en *_helio aunque el modelo no use Kp/F10.7 (pares con/sin TEC)")
 args = parser.parse_args()
 
 BASE_DIR   = "/home/alvamau/forecast/ionosonde_coverage"
-DATA_DIR   = os.path.join(BASE_DIR, "TFT_Chunks_Ready")
+DATA_DIR   = os.path.join(BASE_DIR, args.data_dir)
 HELIO_DIR  = os.path.join(BASE_DIR, "TFT_Chunks_Helio")
 WORK_DIR   = os.path.join(BASE_DIR, "checkpoints")
 
 TARGET_COL = args.target
 
-SUBDIR  = "explainability_windows_helio" if args.use_helio_params else "explainability_windows"
+SUBDIR  = "explainability_windows_helio" if (args.use_helio_params if args.slot is None else args.slot == 'helio') else "explainability_windows"
 OUT_DIR = os.path.join(BASE_DIR, "inference", args.results_dir, SUBDIR, TARGET_COL)
 
 STATIONS_TRAIN  = ["MILL", "JICA", "GRAH"]
@@ -119,6 +143,9 @@ ALL_IONO_COLS = ['foF2', 'hF2', 'hmF2', 'yF2', 'scaleF2']
 PAST_COV_COLS = [c for c in ALL_IONO_COLS if c != TARGET_COL] + ['is_missing']
 if args.no_scalef2 and 'scaleF2' in PAST_COV_COLS:
     PAST_COV_COLS = [c for c in PAST_COV_COLS if c != 'scaleF2']
+if args.covs is not None:
+    PAST_COV_COLS = list(args.covs)
+PAST_COV_COLS += [c for c in args.extra_covs if c not in PAST_COV_COLS and c != TARGET_COL]
 HELIO_COLS = ['Kp', 'F10.7obs']
 
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -198,6 +225,9 @@ for station in STATIONS_TRAIN:
 
 scaler_t = Scaler(); scaler_p = Scaler()
 scaler_t.fit(train_t); scaler_p.fit(train_p)
+if args.scalers == 'ckpt':
+    from ckpt_utils import load_training_scalers
+    scaler_t, scaler_p = load_training_scalers(WORK_DIR, args.model_name)
 print(f"  Scalers ajustados sobre {len(train_t)} chunks de train.", flush=True)
 
 
@@ -358,7 +388,11 @@ for station in ALL_STATIONS:
             ctx_t = ts_sc[a: a + INPUT_CHUNK]
             ctx_p = tp_sc[a: b]
             pred = model.predict(n=FORECAST_HORIZON, series=ctx_t,
-                                 past_covariates=ctx_p, num_samples=1)
+                                 past_covariates=ctx_p, num_samples=1,
+                                 predict_likelihood_parameters=args.median)
+            if args.median:
+                from ckpt_utils import median_series
+                pred = median_series(pred, TARGET_COL)
             pred_real = scaler_t.inverse_transform(pred).values().ravel()
             true_real = ts_t[a + INPUT_CHUNK: b].values().ravel()
             err = pred_real - true_real
