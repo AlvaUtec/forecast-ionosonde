@@ -71,9 +71,10 @@ def extract(h5path, coords, radius):
         df = pd.DataFrame({'t': pd.to_datetime(cols['ut1_unix'][m], unit='s'), 'tec': tec, 'w': 1.0 / dtec ** 2,
                            'dist': dist[m]}).dropna(subset=['tec'])
         df['w'] = df['w'].fillna(df['w'].median() if df['w'].notna().any() else 1.0)
+        df['wtec'] = df['w'] * df['tec']
         g = df.groupby('t')
         res = pd.DataFrame({
-            'tec': g.apply(lambda x: np.average(x['tec'], weights=x['w'])),
+            'tec': g['wtec'].sum() / g['w'].sum(),
             'dtec': g['w'].sum() ** -0.5,
             'n_cells': g.size(),
             'min_dist_deg': g['dist'].min()})
@@ -104,12 +105,16 @@ def main():
         try:
             exps = mad.getExperiments(GNSS_KINST, day.year, day.month, day.day, 0, 0, 0,
                                       day.year, day.month, day.day, 23, 59, 59)
+            # Madrigal devuelve tambien experimentos que se solapan con el dia (p.ej. el del dia
+            # anterior); solo sirve el archivo cuyo nombre lleva la fecha pedida: gpsYYMMDDg.*
+            prefijo = f"gps{day:%y%m%d}g"
             files = []
             for e in exps:
                 for f in mad.getExperimentFiles(e.id):
                     nm = os.path.basename(f.name).lower()
-                    if nm.startswith('gps') and 'los' not in nm and 'site' not in nm and nm.endswith(('.h5', '.hdf5')):
+                    if nm.startswith(prefijo) and nm.endswith(('.h5', '.hdf5')):
                         files.append(f.name)
+            files = sorted(set(files))[-1:]   # si hay varias versiones (.001, .002), la mas reciente
             if not files:
                 open(os.path.join(OUT_DIR, "_empty", tag), 'w').close()
                 print(f"{tag}: sin archivo de TEC", flush=True)
@@ -119,6 +124,8 @@ def main():
                 mad.downloadFile(files[0], dest, args.user_name, args.user_email, args.user_affil, format='hdf5')
                 mb = os.path.getsize(dest) / 1e6
                 res = extract(dest, COORDS, args.radius)
+            # por seguridad, solo las muestras de ese dia
+            res = {st: r[(r.index >= day) & (r.index < day + pd.Timedelta(days=1))] for st, r in res.items()}
             for st in COORDS:
                 df = res.get(st, pd.DataFrame(columns=['tec', 'dtec', 'n_cells', 'min_dist_deg']))
                 df.reset_index().to_parquet(os.path.join(OUT_DIR, st, f"{tag}.parquet"), index=False)
