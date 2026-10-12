@@ -9,6 +9,8 @@
 #SBATCH -G l40s:1
 #SBATCH -o /home/alvamau/forecast/ionosonde_coverage/outputs/train/%x_%j.out
 #SBATCH -e /home/alvamau/forecast/ionosonde_coverage/outputs/train/%x_%j.err
+#SBATCH --mail-type=FAIL
+#SBATCH --mail-user=alvamau@mit.edu
 
 # $1 = variante (ver variants.sh: base helio tecset_base tecset_tec tec_uni tec_iono), $2 = target
 PATIENCE=${PATIENCE:-3}         # corridas sin mejorar val_loss antes de parar

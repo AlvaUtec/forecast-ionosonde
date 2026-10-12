@@ -7,6 +7,8 @@
 #SBATCH --mem=32G
 #SBATCH -o /home/alvamau/forecast/ionosonde_coverage/inference/jobs/logs/%x_%j.out
 #SBATCH -e /home/alvamau/forecast/ionosonde_coverage/inference/jobs/logs/%x_%j.err
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=alvamau@mit.edu
 module load miniforge/24.3.0-0
 eval "$(conda shell.bash hook)"
 conda activate darts_env

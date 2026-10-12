@@ -8,6 +8,8 @@
 #SBATCH --mem=16G
 #SBATCH -o /home/alvamau/forecast/ionosonde_coverage/inference/jobs/logs/tec_fetch_%a_%j.out
 #SBATCH -e /home/alvamau/forecast/ionosonde_coverage/inference/jobs/logs/tec_fetch_%a_%j.err
+#SBATCH --mail-type=FAIL
+#SBATCH --mail-user=alvamau@mit.edu
 
 YEAR=${1:-$SLURM_ARRAY_TASK_ID}
 module load miniforge/24.3.0-0
@@ -25,5 +27,22 @@ RC=$?
 if [ $RC -eq 3 ]; then
     echo "Quedan dias de $YEAR; reencolando."
     sbatch -J tec_fetch_$YEAR inference/jobs/job_tec_fetch.sh $YEAR
+    exit 0
+fi
+# Si TODOS los anios estan completos (un archivo o marca de vacio por dia), el job que
+# lo detecta lanza la construccion de chunks (que avisa por correo al terminar).
+FALTAN=$(python - <<'PY'
+import glob, pandas as pd
+faltan = 0
+for y in range(2012, 2026):
+    dias = {d.strftime('%Y-%m-%d') for d in pd.date_range(f'{y}-01-01', f'{y}-12-31')}
+    hay = {f.split('/')[-1][:10] for f in glob.glob(f'TEC_raw/MILL/{y}-*.parquet') + glob.glob(f'TEC_raw/_empty/{y}-*')}
+    faltan += len(dias - hay)
+print(faltan)
+PY
+)
+echo "Anio $YEAR terminado; dias pendientes en 2012-2025: $FALTAN"
+if [ "$FALTAN" -eq 0 ] && mkdir TEC_raw/.build_lanzado 2>/dev/null; then
+    sbatch inference/jobs/job_tec_build.sh
 fi
 exit 0

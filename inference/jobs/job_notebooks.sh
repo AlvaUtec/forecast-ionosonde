@@ -10,6 +10,8 @@
 #SBATCH --mem=64G
 #SBATCH -o /home/alvamau/forecast/ionosonde_coverage/inference/jobs/logs/%x_%j.out
 #SBATCH -e /home/alvamau/forecast/ionosonde_coverage/inference/jobs/logs/%x_%j.err
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=alvamau@mit.edu
 
 NB_VER=${NB_VER:-v4}
 NOTEBOOKS=${NOTEBOOKS:-"08_base_vs_helio_comparison 09_attention_base_vs_helio 10_causality_vs_attention 11_training_curves_v3 12_ablation_and_scaling 13_baselines_iri 14_pacf_and_good_windows"}
