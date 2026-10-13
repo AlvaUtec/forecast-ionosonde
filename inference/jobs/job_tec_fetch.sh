@@ -26,7 +26,18 @@ python -u tec/fetch_madrigal_tec.py --year $YEAR --time_budget_min 330
 RC=$?
 if [ $RC -eq 3 ]; then
     echo "Quedan dias de $YEAR; reencolando."
-    sbatch -J tec_fetch_$YEAR inference/jobs/job_tec_fetch.sh $YEAR
+    sbatch -J tec_fetch_$YEAR --export=ALL,TEC_PASS=${TEC_PASS:-0} inference/jobs/job_tec_fetch.sh $YEAR
+    exit 0
+fi
+if [ $RC -eq 4 ]; then
+    PASS=$(( ${TEC_PASS:-0} + 1 ))
+    if [ $PASS -le 3 ]; then
+        echo "Hubo dias fallidos en $YEAR; reintento $PASS de 3 en un job nuevo."
+        sbatch -J tec_fetch_$YEAR --begin=now+30minutes --export=ALL,TEC_PASS=$PASS inference/jobs/job_tec_fetch.sh $YEAR
+    else
+        echo "!!! $YEAR sigue con dias fallidos tras 3 reintentos. Revisa los [ERROR] de este log."
+        exit 1   # dispara el correo de FAIL
+    fi
     exit 0
 fi
 # Si TODOS los anios estan completos (un archivo o marca de vacio por dia), el job que

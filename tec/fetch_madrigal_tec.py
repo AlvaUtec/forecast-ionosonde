@@ -83,6 +83,37 @@ def extract(h5path, coords, radius):
     return out
 
 
+def procesar_dia(mad, day, tag):
+    """Descarga y extrae un dia. Devuelve True si guardo algo o lo marco como vacio."""
+    t0 = time.time()
+    exps = mad.getExperiments(GNSS_KINST, day.year, day.month, day.day, 0, 0, 0,
+                              day.year, day.month, day.day, 23, 59, 59)
+    prefijo = f"gps{day:%y%m%d}g"
+    files = []
+    for e in exps:
+        for f in mad.getExperimentFiles(e.id):
+            nm = os.path.basename(f.name).lower()
+            if nm.startswith(prefijo) and nm.endswith(('.h5', '.hdf5')):
+                files.append(f.name)
+    files = sorted(set(files))[-1:]
+    if not files:
+        open(os.path.join(OUT_DIR, "_empty", tag), 'w').close()
+        print(f"{tag}: sin archivo de TEC", flush=True)
+        return True
+    with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR', None)) as tmp:
+        dest = os.path.join(tmp, os.path.basename(files[0]))
+        mad.downloadFile(files[0], dest, args.user_name, args.user_email, args.user_affil, format='hdf5')
+        mb = os.path.getsize(dest) / 1e6
+        res = extract(dest, COORDS, args.radius)
+    res = {st: r[(r.index >= day) & (r.index < day + pd.Timedelta(days=1))] for st, r in res.items()}
+    for st in COORDS:
+        df = res.get(st, pd.DataFrame(columns=['tec', 'dtec', 'n_cells', 'min_dist_deg']))
+        df.reset_index().to_parquet(os.path.join(OUT_DIR, st, f"{tag}.parquet"), index=False)
+    print(f"{tag}: {os.path.basename(files[0])} {mb:.0f} MB, " +
+          ", ".join(f"{st} {len(res.get(st, []))}" for st in COORDS) + f" ({time.time()-t0:.0f}s)", flush=True)
+    return True
+
+
 def main():
     import madrigalWeb.madrigalWeb as mw
     mad = mw.MadrigalData(args.url)
@@ -92,7 +123,7 @@ def main():
     for st in COORDS:
         os.makedirs(os.path.join(OUT_DIR, st), exist_ok=True)
     os.makedirs(os.path.join(OUT_DIR, "_empty"), exist_ok=True)
-    n_new = 0
+    n_new = n_err = 0
     for day in days:
         tag = day.strftime('%Y-%m-%d')
         done = all(os.path.exists(os.path.join(OUT_DIR, st, f"{tag}.parquet")) for st in COORDS)
@@ -101,40 +132,22 @@ def main():
         if (time.time() - T_START) / 60 > args.time_budget_min:
             print(f"[i] presupuesto de tiempo agotado; quedan dias pendientes", flush=True)
             sys.exit(3)
-        t0 = time.time()
-        try:
-            exps = mad.getExperiments(GNSS_KINST, day.year, day.month, day.day, 0, 0, 0,
-                                      day.year, day.month, day.day, 23, 59, 59)
-            # Madrigal devuelve tambien experimentos que se solapan con el dia (p.ej. el del dia
-            # anterior); solo sirve el archivo cuyo nombre lleva la fecha pedida: gpsYYMMDDg.*
-            prefijo = f"gps{day:%y%m%d}g"
-            files = []
-            for e in exps:
-                for f in mad.getExperimentFiles(e.id):
-                    nm = os.path.basename(f.name).lower()
-                    if nm.startswith(prefijo) and nm.endswith(('.h5', '.hdf5')):
-                        files.append(f.name)
-            files = sorted(set(files))[-1:]   # si hay varias versiones (.001, .002), la mas reciente
-            if not files:
-                open(os.path.join(OUT_DIR, "_empty", tag), 'w').close()
-                print(f"{tag}: sin archivo de TEC", flush=True)
-                continue
-            with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR', None)) as tmp:
-                dest = os.path.join(tmp, os.path.basename(files[0]))
-                mad.downloadFile(files[0], dest, args.user_name, args.user_email, args.user_affil, format='hdf5')
-                mb = os.path.getsize(dest) / 1e6
-                res = extract(dest, COORDS, args.radius)
-            # por seguridad, solo las muestras de ese dia
-            res = {st: r[(r.index >= day) & (r.index < day + pd.Timedelta(days=1))] for st, r in res.items()}
-            for st in COORDS:
-                df = res.get(st, pd.DataFrame(columns=['tec', 'dtec', 'n_cells', 'min_dist_deg']))
-                df.reset_index().to_parquet(os.path.join(OUT_DIR, st, f"{tag}.parquet"), index=False)
+        ok = False
+        for intento in range(1, 4):
+            t0 = time.time()
+            try:
+                ok = procesar_dia(mad, day, tag)
+                break
+            except Exception as ex:
+                print(f"{tag}: [ERROR intento {intento}/3] {type(ex).__name__}: {str(ex)[:200]}", flush=True)
+                time.sleep(30 * intento)
+        if ok:
             n_new += 1
-            print(f"{tag}: {os.path.basename(files[0])} {mb:.0f} MB, " +
-                  ", ".join(f"{st} {len(res.get(st, []))}" for st in COORDS) + f" ({time.time()-t0:.0f}s)", flush=True)
-        except Exception as ex:
-            print(f"{tag}: [ERROR] {type(ex).__name__}: {str(ex)[:200]}", flush=True)
-    print(f"[DONE] {args.year}: {n_new} dias nuevos", flush=True)
+        else:
+            n_err += 1
+    print(f"[DONE] {args.year}: {n_new} dias nuevos, {n_err} dias fallidos tras 3 intentos", flush=True)
+    if n_err:
+        sys.exit(4)   # el job se reencola para reintentar los dias fallidos
 
 
 if __name__ == '__main__':
