@@ -11,12 +11,14 @@ Por cada ventana se pronostica con varias VARIANTES y se guarda el error de cada
   pipe_median   Igual, pero tomando la MEDIANA (q0.50) en vez de una muestra.
   win_median    Escalado min-max con el propio CONTEXTO de la ventana + mediana.
                 Es la referencia para la ablacion.
-  abl:<var>     win_median con la covariable <var> permutada en el tiempo dentro
+  abl:<var>     La referencia (ABL_REF) con la covariable <var> permutada en el tiempo dentro
                 del contexto (rompe su relacion temporal, conserva su distribucion).
   abl:exogenas  Kp y F10.7obs permutadas a la vez (solo modelos Helio).
   abl:todas     Todas las covariables pasadas permutadas (queda solo el target).
 
-Importancia por ablacion de <var> = MAE(abl:<var>) - MAE(win_median).
+Importancia por ablacion de <var> = MAE(abl:<var>) - MAE(ABL_REF).
+ABL_REF = pipe_median con --scalers ckpt (v4: escala global de entrenamiento),
+          win_median con --scalers refit (v3: escala por chunk).
 
 NOTA 1 (escalado). `Scaler()` de Darts con una LISTA de series ajusta un min-max
 POR SERIE (global_fit=False). En entrenamiento cada chunk se normalizo con su
@@ -269,6 +271,7 @@ model = TFTModel.load_from_checkpoint(model_name=args.model_name, work_dir=WORK_
 # ── UTILIDADES ─────────────────────────────────────────────────────────────────
 MODEL_COV_COLS = list(PAST_COV_COLS) + (HELIO_COLS if args.use_helio_params else [])
 NO_SCALE = {'is_missing', 'tec_missing'}          # binaria: en train queda 0/1 con o sin escalar
+ABL_REF = 'pipe_median' if args.scalers == 'ckpt' else 'win_median'   # escala en la que se permuta
 QUANTILES = [0.1, 0.5, 0.9]
 Q50 = QUANTILES.index(0.5)
 
@@ -391,11 +394,15 @@ for station in ALL_STATIONS:
                     grupos["abl:exogenas"] = [MODEL_COV_COLS.index(c) for c in HELIO_COLS]
                 grupos["abl:todas"] = list(range(len(MODEL_COV_COLS)))
                 perm = rng_perm.permutation(INPUT_CHUNK)
+                if ABL_REF == 'pipe_median':
+                    P_ref, t_ref, p_tmpl = vals2d(p_pipe), t_pipe[:INPUT_CHUNK], p_pipe
+                else:
+                    P_ref, t_ref, p_tmpl = Pw, t_w, p_win
                 for nombre, cols in grupos.items():
-                    Pa = Pw.copy()
+                    Pa = P_ref.copy()
                     for jc in cols:
-                        Pa[:INPUT_CHUNK, jc] = Pw[:INPUT_CHUNK, jc][perm]
-                    S_med.append(t_w); C_med.append(make_ts(p_win, Pa)); meta_med.append((wid, nombre))
+                        Pa[:INPUT_CHUNK, jc] = P_ref[:INPUT_CHUNK, jc][perm]
+                    S_med.append(t_ref); C_med.append(make_ts(p_tmpl, Pa)); meta_med.append((wid, nombre))
 
                 info[wid] = dict(y_true=y_true, t_lo=float(t_lo[0]), t_rg=float(t_rg[0]),
                                  base=dict(window_id=wid, station=station, chunk=os.path.basename(archivo),
@@ -419,7 +426,7 @@ for station in ALL_STATIONS:
 
             for (wid, variante), pr in zip(meta_med, preds_med):
                 med = median_of(pr)
-                if variante == 'pipe_median':
+                if variante == 'pipe_median' or (variante.startswith('abl:') and ABL_REF == 'pipe_median'):
                     ts_med = TimeSeries.from_times_and_values(pr.time_index, med.astype(np.float32))
                     y_pred = scaler_t.inverse_transform(ts_med).values().ravel().astype(np.float64)
                 else:

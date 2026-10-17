@@ -280,7 +280,7 @@ for coord_key, series_list in station_map.items():
 
     for chunk_idx, (ts_sc, tp_sc, ts_orig) in enumerate(series_list):
         # con --scalers ckpt la verdad es el chunk crudo; con refit se mantiene el comportamiento v3
-        ts_real = t_orig if args.scalers == 'ckpt' else scaler_t.inverse_transform(ts_sc)
+        ts_real = ts_orig if args.scalers == 'ckpt' else scaler_t.inverse_transform(ts_sc)
         n_steps = len(ts_sc) - INPUT_CHUNK
         if n_steps <= 0:
             continue
