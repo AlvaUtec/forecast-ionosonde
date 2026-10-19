@@ -15,3 +15,17 @@ set_variant () {
     esac
     case $VARIANT in tec_uni|tec_iono) TARGET=TEC ;; esac
 }
+
+# Si la GPU asignada no responde (p.ej. "CUDA unknown error" en un nodo defectuoso, como node3006),
+# reencola el mismo job excluyendo ese nodo y sale. EXCLUDE_NODES se hereda en los reencolados.
+# Uso: check_gpu <script del job> <argumentos del job>
+check_gpu () {
+    local script=$1; shift
+    if python -c "import torch; torch.zeros(1).cuda()" >/dev/null 2>&1; then return 0; fi
+    export EXCLUDE_NODES=${EXCLUDE_NODES:+$EXCLUDE_NODES,}$SLURMD_NODENAME
+    local n=$(echo "$EXCLUDE_NODES" | tr ',' '\n' | sort -u | wc -l)
+    echo "!!! GPU no disponible en $SLURMD_NODENAME (nodos excluidos: $EXCLUDE_NODES)"
+    if [ "$n" -gt 3 ]; then echo "!!! Mas de 3 nodos con la GPU caida: no se reencola, revisar el entorno."; exit 1; fi
+    sbatch -J "$SLURM_JOB_NAME" --exclude="$EXCLUDE_NODES" "$script" "$@"
+    exit 0
+}

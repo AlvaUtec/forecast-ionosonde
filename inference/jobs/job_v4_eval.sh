@@ -20,6 +20,7 @@ export OMP_NUM_THREADS=8 SLURM_NTASKS=1 SLURM_NTASKS_PER_NODE=1
 cd /home/alvamau/forecast/ionosonde_coverage
 source inference/jobs/variants.sh
 set_variant $1 $2 || exit 1
+check_gpu inference/jobs/job_v4_eval.sh "$@"
 
 STEPS=${STEPS:-test,unseen,explain,ablation}   # p.ej. STEPS=test,ablation repite solo esos pasos
 NB_TRIGGER=${NB_TRIGGER:-1}                     # 0 = no lanzar los notebooks al final
@@ -34,9 +35,10 @@ run ablation && { echo "=== [4/4] ABLACION" ;  python -u inference/scripts/ablat
 echo "=== FIN $MODEL_NAME (rc=$RC) ==="
 
 # el ultimo de los dos modelos del par en terminar lanza los notebooks de ese target
+# solo se marca como evaluado si todos los pasos terminaron sin error
 mkdir -p inference/$RESULTS/_done
-touch inference/$RESULTS/_done/${VARIANT}_${TARGET}
-if [ "$NB_TRIGGER" = 1 ] && [ -f inference/$RESULTS/_done/${PAIR}_${TARGET} ]; then
+[ $RC -eq 0 ] && touch inference/$RESULTS/_done/${VARIANT}_${TARGET}
+if [ $RC -eq 0 ] && [ "$NB_TRIGGER" = 1 ] && [ -f inference/$RESULTS/_done/${PAIR}_${TARGET} ]; then
     NBS=""   # vacio = todos los notebooks
     [ "$RESULTS" = "results_tec" ] && NBS="08_base_vs_helio_comparison 09_attention_base_vs_helio 11_training_curves_v3 12_ablation_and_scaling"
     sbatch -J nb_${RESULTS}_${TARGET} --export=ALL,NB_VER=v4,NB_RES_DIR=$RESULTS,NOTEBOOKS="$NBS" inference/jobs/job_notebooks.sh $TARGET

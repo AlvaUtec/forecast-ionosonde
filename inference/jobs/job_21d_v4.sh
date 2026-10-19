@@ -26,6 +26,7 @@ cd /home/alvamau/forecast/ionosonde_coverage
 mkdir -p outputs/train inference/jobs/logs
 source inference/jobs/variants.sh
 set_variant $1 $2 || exit 1
+check_gpu inference/jobs/job_21d_v4.sh "$@"
 RESUME_LOG="checkpoints/${MODEL_NAME}/resume_log.csv"
 
 estado () {   # imprime: n_corridas global_step corridas_desde_el_mejor
@@ -54,8 +55,8 @@ if [ "$S1" -le "$S0" ]; then echo "!!! global_step no avanzo ($S0 -> $S1). NO se
 
 if [ "$W1" -ge "$PATIENCE" ] || [ "$N1" -ge "$MAX_EPOCHS" ]; then
     echo "Fin del entrenamiento (early stopping: $W1 corridas sin mejorar; corridas: $N1). Lanzando evaluacion v4."
-    sbatch -J v4eval_${VARIANT}_${TARGET} inference/jobs/job_v4_eval.sh $VARIANT $2
+    sbatch -J v4eval_${VARIANT}_${TARGET} ${EXCLUDE_NODES:+--exclude=$EXCLUDE_NODES} inference/jobs/job_v4_eval.sh $VARIANT $2
 else
     echo "Reencolando."
-    sbatch -J TFTv4_${VARIANT}_${TARGET} inference/jobs/job_21d_v4.sh $VARIANT $2
+    sbatch -J TFTv4_${VARIANT}_${TARGET} ${EXCLUDE_NODES:+--exclude=$EXCLUDE_NODES} inference/jobs/job_21d_v4.sh $VARIANT $2
 fi
