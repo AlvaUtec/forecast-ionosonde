@@ -68,12 +68,18 @@ p.add_argument('--stations', nargs='*', default=None)
 p.add_argument('--base_dir', type=str,
                default='/home/alvamau/forecast/ionosonde_coverage')
 p.add_argument('--seed', type=int, default=42)
+p.add_argument('--mask_missing', action='store_true',
+               help="Pone NaN en los pasos con is_missing=1 (forward-fill del preprocesamiento) antes de resamplear")
+p.add_argument('--anomaly', action='store_true',
+               help="Resta la climatologia mes x hora a las variables ionosfericas (quita el ciclo diurno y estacional)")
+p.add_argument('--out_name', type=str, default='causality',
+               help="Carpeta de salida dentro de inference/results/ (p.ej. causality_v2)")
 args = p.parse_args()
 
 BASE_DIR  = args.base_dir
 DATA_DIR  = os.path.join(BASE_DIR, 'TFT_Chunks_Ready')
 HELIO_DIR = os.path.join(BASE_DIR, 'TFT_Chunks_Helio')
-OUT_DIR   = os.path.join(BASE_DIR, 'inference', 'results', 'causality', args.target)
+OUT_DIR   = os.path.join(BASE_DIR, 'inference', 'results', args.out_name, args.target)
 os.makedirs(OUT_DIR, exist_ok=True)
 
 STATIONS = args.stations or ['MILL', 'JICA', 'GRAH', 'PRUH', 'EGLI']
@@ -87,7 +93,7 @@ DRIVERS = [c for c in IONO if c != TARGET] + ['Kp', 'F10.7obs']
 rng = np.random.default_rng(args.seed)
 
 print("=" * 70)
-print(f"CAUSALIDAD — target {TARGET} | periodo {args.period} | lags(h) {LAGS}")
+print(f"CAUSALIDAD — target {TARGET} | periodo {args.period} | lags(h) {LAGS} | mask_missing={args.mask_missing} | anomaly={args.anomaly}")
 print(f"Drivers candidatos: {DRIVERS}")
 print(f"Salida: {OUT_DIR}")
 print("=" * 70, flush=True)
@@ -112,6 +118,9 @@ def load_station(station):
                     df[c] = dh[c].values
         cols = [c for c in [TARGET] + DRIVERS if c in df.columns]
         sub = df[cols].copy()
+        if args.mask_missing and 'is_missing' in df.columns:
+            iono_cols = [c for c in cols if c in IONO]
+            sub.loc[df['is_missing'].values == 1, iono_cols] = np.nan
         sub['_chunk'] = os.path.basename(archivo)
         dfs.append(sub)
     if not dfs:
@@ -125,6 +134,10 @@ def load_station(station):
     # resample horario; el chunk se usa despues para no cruzar gaps
     num = full.drop(columns=['_chunk']).resample('1h').mean()
     chk = full['_chunk'].resample('1h').first()
+    if args.anomaly:
+        for c in [c for c in num.columns if c in IONO]:
+            clim = num[c].groupby([num.index.month, num.index.hour]).transform('mean')
+            num[c] = num[c] - clim
     num['_chunk'] = chk
     return num
 
@@ -313,6 +326,7 @@ if len(R):
     R.to_parquet(os.path.join(OUT_DIR, 'causalidad.parquet'), index=False)
     json.dump(dict(target=TARGET, period=args.period, lags=LAGS,
                    n_surrogates=args.n_surrogates, drivers=DRIVERS,
+                   mask_missing=args.mask_missing, anomaly=args.anomaly,
                    generado=str(pd.Timestamp.now())),
               open(os.path.join(OUT_DIR, '_config.json'), 'w'), indent=2)
     print(f"\n[DONE] {len(R)} filas → {OUT_DIR}/causalidad.parquet")
