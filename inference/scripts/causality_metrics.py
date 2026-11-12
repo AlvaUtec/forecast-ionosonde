@@ -25,6 +25,19 @@ bivariada ingenua):
      estimador k-NN con este numero de variables condicionantes.
      Significancia por surrogates de bloques (preserva la autocorrelacion).
 
+CAMBIOS DE LA FASE 0 (12-nov-2026), sin alterar lo que reproducen v1 y v2:
+  --anomaly_mode full   anomalia respecto de una climatologia de hora, dia del ano y F10.7P ajustada por MCO
+                        sobre TODO el registro observado de la estacion (no solo el periodo pedido), y el
+                        driver F10.7obs pasa a F10.7obs - media de los 81 dias previos (sin tendencia solar).
+                        (--anomaly sigue siendo la de v2: media mes x hora en el periodo pedido.)
+  Granger con surrogates: ademas del p-valor parametrico del F-test (que supone residuos iid y con series
+                        autocorrelacionadas rechaza de mas), p-valor empirico con el mismo nulo de la transfer
+                        entropy: desplazamientos circulares del driver en multiplos de 24 h.
+  p empiricos = (1 + #nulos >= observado) / (1 + N): nunca 0.
+  Benjamini-Hochberg: q-valores de cada metrica sobre todas las pruebas de la corrida (estaciones x drivers).
+  --toda_yamamoto       control parametrico en niveles: regresion con rezagos 1..p+d de todo, Wald (F) sobre los
+                        rezagos 1..p del driver (valido con series integradas de orden <= d). Solo con anomaly_mode none.
+
 Todo se calcula sobre datos HORARIOS. A 15 min, cualquier metrica de causalidad
 queda dominada por la autocorrelacion del propio target y no dice nada util; ademas
 las escalas fisicas de interes (Kp, F10.7) son horarias o diarias.
@@ -50,10 +63,11 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
            "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
     os.environ.setdefault(_v, "4")
 
-import glob, json, argparse, warnings, time
+import glob, json, argparse, warnings, time, sys
 import numpy as np
 import pandas as pd
 from scipy import stats
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 warnings.filterwarnings("ignore")
 
@@ -74,7 +88,25 @@ p.add_argument('--anomaly', action='store_true',
                help="Resta la climatologia mes x hora a las variables ionosfericas (quita el ciclo diurno y estacional)")
 p.add_argument('--out_name', type=str, default='causality',
                help="Carpeta de salida dentro de inference/results/ (p.ej. causality_v2)")
+p.add_argument('--anomaly_mode', type=str, default=None, choices=['none', 'monthhour', 'full'],
+               help="none = cruda; monthhour = la de v2 (igual que --anomaly); full = hora, dia del ano y F10.7P sobre todo el registro")
+p.add_argument('--granger_surrogates', type=int, default=None,
+               help="Surrogates para el p-valor empirico de Granger (por defecto = --n_surrogates; 0 = solo parametrico)")
+p.add_argument('--toda_yamamoto', action='store_true')
+p.add_argument('--ty_p', type=int, default=24, help="Rezagos (h) que se prueban en Toda-Yamamoto")
+p.add_argument('--ty_dmax', type=int, default=1, help="Orden maximo de integracion (rezagos extra no probados)")
 args = p.parse_args()
+if args.anomaly_mode is None:
+    args.anomaly_mode = 'monthhour' if args.anomaly else 'none'
+args.anomaly = args.anomaly_mode == 'monthhour'
+if args.granger_surrogates is None:
+    args.granger_surrogates = args.n_surrogates
+if args.toda_yamamoto and args.anomaly_mode != 'none':
+    p.error("--toda_yamamoto es un test en niveles: usar con --anomaly_mode none")
+if args.anomaly_mode == 'full':
+    os.environ.setdefault('IONO_BASE_DIR', args.base_dir)
+    import fase0_lib as F0
+    GFZ = F0.load_gfz(os.path.join(args.base_dir, 'Helio', 'HelioParams_2000_now.txt'))
 
 BASE_DIR  = args.base_dir
 DATA_DIR  = os.path.join(BASE_DIR, 'TFT_Chunks_Ready')
@@ -91,9 +123,10 @@ IONO = ['foF2', 'hF2', 'hmF2', 'yF2', 'scaleF2']
 DRIVERS = [c for c in IONO if c != TARGET] + ['Kp', 'F10.7obs']
 
 rng = np.random.default_rng(args.seed)
+rng_g = np.random.default_rng(args.seed + 7)   # aparte: no altera la secuencia de la TE de v1/v2
 
 print("=" * 70)
-print(f"CAUSALIDAD — target {TARGET} | periodo {args.period} | lags(h) {LAGS} | mask_missing={args.mask_missing} | anomaly={args.anomaly}")
+print(f"CAUSALIDAD — target {TARGET} | periodo {args.period} | lags(h) {LAGS} | mask_missing={args.mask_missing} | anomaly_mode={args.anomaly_mode} | granger_surrogates={args.granger_surrogates} | TY={args.toda_yamamoto}")
 print(f"Drivers candidatos: {DRIVERS}")
 print(f"Salida: {OUT_DIR}")
 print("=" * 70, flush=True)
@@ -127,6 +160,21 @@ def load_station(station):
         return None
     full = pd.concat(dfs).sort_index()
     full = full[~full.index.duplicated(keep='first')]
+    if args.anomaly_mode == 'full':
+        # climatologia ajustada sobre TODO el registro observado; despues se recorta el periodo
+        num = full.drop(columns=['_chunk']).resample('1h').mean()
+        chk = full['_chunk'].resample('1h').first()
+        f107p = F0.daily_to_index(GFZ['F10.7P_c'], num.index)
+        enchunk = chk.notna().to_numpy()
+        for c in [c for c in num.columns if c in IONO]:
+            y = num[c].to_numpy(float)
+            num[c] = F0.anomaly_full(y, num.index, f107p, enchunk & np.isfinite(y))[0]
+        if 'F10.7obs' in num:
+            num['F10.7obs'] = num['F10.7obs'].to_numpy(float) - F0.daily_to_index(GFZ['F10.7A_t81'], num.index)
+        num['_chunk'] = chk
+        if args.period == 'test':
+            num = num[num.index >= TEST_START]
+        return num if num[TARGET].notna().sum() >= 500 else None
     if args.period == 'test':
         full = full[full.index >= TEST_START]
     if len(full) < 500:
@@ -194,6 +242,45 @@ def granger_conditional(y, Xd, Ylag, driver):
     F = ((rss_r - rss_f) / q) / (rss_f / (n - k_f))
     pval = float(1 - stats.f.cdf(F, q, n - k_f))
     return float(F), pval
+
+
+def granger_surrogate_p(y, Xd, Ylag, driver, F_obs, n_surr, block=24):
+    """p-valor empirico del F de Granger: el driver se desplaza circularmente un multiplo aleatorio de
+    `block` horas (mismo nulo que la transfer entropy). Preserva la autocorrelacion de cada serie y rompe
+    el acoplamiento temporal entre ellas."""
+    if n_surr <= 0 or not np.isfinite(F_obs):
+        return np.nan
+    rest = np.column_stack([Ylag] + [Xd[d] for d in Xd if d != driver])
+    rss_r, k_r = ols_rss(rest, y)
+    B = Xd[driver]
+    n = len(y); q = B.shape[1]; k_f = k_r + q
+    nblk = max(2, n // block)
+    nulos = np.empty(n_surr)
+    for i in range(n_surr):
+        Bs = np.roll(B, int(rng_g.integers(1, nblk)) * block, axis=0)
+        rss_f, _ = ols_rss(np.column_stack([rest, Bs]), y)
+        nulos[i] = ((rss_r - rss_f) / q) / (rss_f / (n - k_f)) if rss_f > 0 else np.nan
+    nulos = nulos[np.isfinite(nulos)]
+    return float((1 + (nulos >= F_obs).sum()) / (1 + len(nulos))) if len(nulos) >= 10 else np.nan
+
+
+def toda_yamamoto(df, drivers, p_lags, dmax):
+    """Wald (forma F) sobre los rezagos 1..p del driver en una regresion en niveles con rezagos 1..p+dmax
+    de todas las variables. Devuelve {driver: (F, p)}."""
+    built = build_design(df, drivers, list(range(1, p_lags + dmax + 1)))
+    if built is None:
+        return {}
+    y, Xd, Ylag, _ = built
+    out = {}
+    for d in Xd:
+        full = np.column_stack([Ylag] + [Xd[k] for k in Xd])
+        rest = np.column_stack([Ylag] + [Xd[k] for k in Xd if k != d] + [Xd[d][:, p_lags:]])
+        rss_f, k_f = ols_rss(full, y)
+        rss_r, k_r = ols_rss(rest, y)
+        q = k_f - k_r; n = len(y)
+        F = ((rss_r - rss_f) / q) / (rss_f / (n - k_f))
+        out[d] = (float(F), float(1 - stats.f.cdf(F, q, n - k_f)))
+    return out
 
 
 # ── 2. GRANGER PREDICTIVO NO LINEAL ────────────────────────────────────────────
@@ -285,7 +372,7 @@ def transfer_entropy(y, Xd, Ylag, driver, n_surrogates=200, block=24):
     nulos = nulos[np.isfinite(nulos)]
     if len(nulos) < 10:
         return float(te), np.nan, np.nan
-    pval = float((nulos >= te).mean())
+    pval = float((1 + (nulos >= te).sum()) / (1 + len(nulos)))
     z = float((te - nulos.mean()) / (nulos.std() + 1e-12))
     return float(te), pval, z
 
@@ -308,25 +395,45 @@ for st in STATIONS:
     print(f"  n={len(y):,} horas | drivers: {list(Xd.keys())} | "
           f"{idx.min().date()} → {idx.max().date()}", flush=True)
 
+    ty = toda_yamamoto(df, drivers, args.ty_p, args.ty_dmax) if args.toda_yamamoto else {}
     for d in Xd:
         F, p_g = granger_conditional(y, Xd, Ylag, d)
+        p_gs = granger_surrogate_p(y, Xd, Ylag, d, F, args.granger_surrogates)
         dr2 = granger_predictive(y, Xd, Ylag, d)
         te, p_te, z_te = transfer_entropy(y, Xd, Ylag, d, args.n_surrogates)
-        filas.append(dict(station=st, target=TARGET, driver=d, n=len(y),
-                          granger_F=F, granger_p=p_g,
-                          granger_neglog10p=-np.log10(max(p_g, 1e-300)) if np.isfinite(p_g) else np.nan,
-                          delta_r2=dr2,
-                          te_nats=te, te_p=p_te, te_z=z_te))
-        print(f"    {d:10s} Granger F={F:9.2f} (p={p_g:.2e}) | "
-              f"ΔR²={dr2:+.4f} | TE={te:.4f} nats (p={p_te:.3f}, z={z_te:+.1f})", flush=True)
+        fila = dict(station=st, target=TARGET, driver=d, n=len(y),
+                    granger_F=F, granger_p=p_g,
+                    granger_neglog10p=-np.log10(max(p_g, 1e-300)) if np.isfinite(p_g) else np.nan,
+                    granger_p_surr=p_gs,
+                    delta_r2=dr2,
+                    te_nats=te, te_p=p_te, te_z=z_te)
+        if args.toda_yamamoto:
+            fila['ty_F'], fila['ty_p'] = ty.get(d, (np.nan, np.nan))
+        filas.append(fila)
+        print(f"    {d:10s} Granger F={F:9.2f} (p={p_g:.2e}, p_surr={p_gs:.3f}) | "
+              f"ΔR²={dr2:+.4f} | TE={te:.4f} nats (p={p_te:.3f}, z={z_te:+.1f})"
+              + (f" | TY F={fila['ty_F']:.2f} (p={fila['ty_p']:.2e})" if args.toda_yamamoto else ''), flush=True)
     print(f"  [{time.time()-t0:.0f}s]", flush=True)
 
 R = pd.DataFrame(filas)
 if len(R):
+    # Benjamini-Hochberg sobre todas las pruebas de la corrida (estaciones x drivers), por metrica
+    def _bh(pv):
+        pv = np.asarray(pv, float); q = np.full_like(pv, np.nan); ok = np.isfinite(pv); m = ok.sum()
+        if m:
+            o = np.argsort(pv[ok]); r = pv[ok][o] * m / np.arange(1, m + 1)
+            r = np.minimum.accumulate(r[::-1])[::-1]; qq = np.empty(m); qq[o] = np.minimum(r, 1); q[ok] = qq
+        return q
+    for c, cq in (('granger_p', 'granger_q'), ('granger_p_surr', 'granger_q_surr'), ('te_p', 'te_q'), ('ty_p', 'ty_q')):
+        if c in R:
+            R[cq] = _bh(R[c])
     R.to_parquet(os.path.join(OUT_DIR, 'causalidad.parquet'), index=False)
     json.dump(dict(target=TARGET, period=args.period, lags=LAGS,
                    n_surrogates=args.n_surrogates, drivers=DRIVERS,
-                   mask_missing=args.mask_missing, anomaly=args.anomaly,
+                   mask_missing=args.mask_missing, anomaly=args.anomaly, anomaly_mode=args.anomaly_mode,
+                   granger_surrogates=args.granger_surrogates, toda_yamamoto=args.toda_yamamoto,
+                   ty_p=args.ty_p, ty_dmax=args.ty_dmax,
+                   f107_driver=('F10.7obs - media 81 d previa' if args.anomaly_mode == 'full' else 'F10.7obs'),
                    generado=str(pd.Timestamp.now())),
               open(os.path.join(OUT_DIR, '_config.json'), 'w'), indent=2)
     print(f"\n[DONE] {len(R)} filas → {OUT_DIR}/causalidad.parquet")
