@@ -1,0 +1,5 @@
+MILL {'Latitude': 42.6, 'Longitude': -71.5, 'QD_Lat': 50.6}
+JICA {'Latitude': -12.0, 'Longitude': -76.8, 'QD_Lat': -0.5}
+GRAH {'Latitude': -33.3, 'Longitude': 26.5, 'QD_Lat': -41.5}
+PRUH {'Latitude': 50.0, 'Longitude': 14.6, 'QD_Lat': 45.5}
+EGLI {'Latitude': 30.5, 'Longitude': -86.5, 'QD_Lat': 40.4}

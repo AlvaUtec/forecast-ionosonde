@@ -1,0 +1,38 @@
+{
+  "model": "TFT_Exp_21_Dias_Base_v4_foF2",
+  "ckpt": "last-epoch=1.ckpt",
+  "target": "foF2",
+  "use_helio_params": false,
+  "n_windows": 300,
+  "period": "test",
+  "seed": 42,
+  "covariates": [
+    "hF2",
+    "hmF2",
+    "yF2",
+    "scaleF2",
+    "is_missing"
+  ],
+  "stations": {
+    "MILL": {
+      "n_candidatos": 2602,
+      "n_ok": 300
+    },
+    "JICA": {
+      "n_candidatos": 527,
+      "n_ok": 300
+    },
+    "GRAH": {
+      "n_candidatos": 2680,
+      "n_ok": 300
+    },
+    "PRUH": {
+      "n_candidatos": 2924,
+      "n_ok": 300
+    },
+    "EGLI": {
+      "n_candidatos": 2466,
+      "n_ok": 300
+    }
+  }
+}
