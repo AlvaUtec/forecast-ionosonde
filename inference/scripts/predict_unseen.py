@@ -87,7 +87,7 @@ parser.add_argument('--slot', type=str, default=None, choices=['base', 'helio'],
                     help="Carpeta de salida: 'helio' escribe en *_helio aunque el modelo no use Kp/F10.7 (pares con/sin TEC)")
 args = parser.parse_args()
 
-BASE_DIR         = "/home/alvamau/forecast/ionosonde_coverage"
+BASE_DIR         = os.environ.get("IONO_BASE_DIR", "/home/alvamau/forecast/ionosonde_coverage")
 DATA_DIR         = os.path.join(BASE_DIR, args.data_dir)
 HELIO_DIR        = os.path.join(BASE_DIR, "TFT_Chunks_Helio")
 WORK_DIR         = os.path.join(BASE_DIR, "checkpoints")
@@ -96,8 +96,7 @@ TARGET_COL       = args.target
 
 UNSEEN_SUBDIR    = "unseen_helio" if (args.use_helio_params if args.slot is None else args.slot == 'helio') else "unseen"
 OUT_DIR          = os.path.join(BASE_DIR, "inference", args.results_dir, UNSEEN_SUBDIR)
-if TARGET_COL != 'foF2':
-    OUT_DIR = os.path.join(OUT_DIR, TARGET_COL)
+OUT_DIR = os.path.join(OUT_DIR, TARGET_COL)   # tambien foF2 (antes iba sin subcarpeta y se copiaba a mano)
 
 STATIONS_TRAIN   = ["MILL", "JICA", "GRAH"]
 

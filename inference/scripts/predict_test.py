@@ -84,6 +84,10 @@ parser.add_argument('--extra_covs', nargs='*', default=[],
                     help="Covariables extra a agregar (p.ej. --extra_covs TEC)")
 parser.add_argument('--slot', type=str, default=None, choices=['base', 'helio'],
                     help="Carpeta de salida: 'helio' escribe en *_helio aunque el modelo no use Kp/F10.7 (pares con/sin TEC)")
+parser.add_argument('--test_mode', type=str, default='overlap', choices=['overlap', 'start'],
+                    help="overlap: todo chunk que llega a 2024-2025, pronosticando solo con origen en el test "
+                         "(el contexto puede venir de 2023). start: solo chunks que EMPIEZAN despues de 2023 "
+                         "(comportamiento hasta nov-2026, que dejaba fuera casi todo MILL y el 1er semestre 2024 de GRAH)")
 args = parser.parse_args()
 
 
@@ -99,7 +103,7 @@ class TrainLossMeter(Callback):
         pass
 
 # ── CONFIG ─────────────────────────────────────────────────────────────────────
-BASE_DIR         = "/home/alvamau/forecast/ionosonde_coverage"
+BASE_DIR         = os.environ.get("IONO_BASE_DIR", "/home/alvamau/forecast/ionosonde_coverage")
 DATA_DIR         = os.path.join(BASE_DIR, args.data_dir)
 HELIO_DIR        = os.path.join(BASE_DIR, "TFT_Chunks_Helio")
 WORK_DIR         = os.path.join(BASE_DIR, "checkpoints")
@@ -110,8 +114,7 @@ TARGET_COL       = args.target
 # si no es foF2 (para no pisar los resultados del modelo original)
 TEST_SUBDIR      = "test_helio" if (args.use_helio_params if args.slot is None else args.slot == 'helio') else "test"
 OUT_DIR          = os.path.join(BASE_DIR, "inference", args.results_dir, TEST_SUBDIR, args.ckpt)
-if TARGET_COL != 'foF2':
-    OUT_DIR = os.path.join(OUT_DIR, TARGET_COL)
+OUT_DIR = os.path.join(OUT_DIR, TARGET_COL)   # tambien foF2 (antes iba sin subcarpeta y se copiaba a mano)
 
 STATIONS_TRAIN   = ["MILL", "JICA", "GRAH"]
 
@@ -141,6 +144,7 @@ print(f"Helio params : {'SÍ' if args.use_helio_params else 'NO'}")
 print(f"scaleF2      : {'EXCLUIDO' if args.no_scalef2 else 'incluido'}")
 print(f"Past cov cols: {PAST_COV_COLS + (HELIO_COLS if args.use_helio_params else [])}")
 print(f"Salida       : {OUT_DIR}")
+print(f"Test mode    : {args.test_mode}")
 print("=" * 60)
 
 
@@ -202,7 +206,7 @@ for t, p in zip(all_targets, all_past):
     try:
         if t.end_time() <= TRAIN_END:
             train_t.append(t); train_p.append(p)
-        elif t.start_time() > VAL_END:
+        elif t.start_time() > VAL_END or (args.test_mode == 'overlap' and t.end_time() > VAL_END):
             test_t.append(t); test_p.append(p)
     except Exception:
         continue
@@ -289,6 +293,8 @@ for coord_key, series_list in station_map.items():
             end_ctx = INPUT_CHUNK + step
             if end_ctx + FORECAST_HORIZON > len(ts_sc):
                 break
+            if ts_sc.time_index[end_ctx] <= VAL_END:
+                continue   # el primer paso pronosticado debe caer en el test (2024-2025)
 
             ctx_t = ts_sc[:end_ctx]
             ctx_p = tp_sc[:end_ctx + FORECAST_HORIZON]
