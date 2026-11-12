@@ -18,8 +18,8 @@ Lomb-Scargle: periodograma por año calendario (años con >= 50 % de horas), rej
   varianza de una sinusoide. Se reporta la fracción de potencia por banda y los picos.
 
 Uso:   python inference/scripts/fase0_pacf_ls.py [--targets ...] [--stations ...] [--skip_ls]
-Salida: inference/results_v4/fase0/pacf_ls/  (pacf_resumen.csv, pacf_curvas.csv, ls_bandas.csv, ls_picos.csv,
-        ls_espectros.csv, resumen.md)
+Salida: inference/results_v4/fase0/pacf_ls/  (pacf_resumen{_T}.csv, pacf_curvas{_T}.csv, ls_bandas{_T}.csv, ls_picos{_T}.csv,
+        ls_espectros{_T}.csv, resumen{_T}.md; el sufijo _T aparece cuando se corre con un subconjunto de --targets)
 """
 import os, sys, argparse, time
 import numpy as np
@@ -41,6 +41,8 @@ args = p.parse_args()
 
 OUT = os.path.join(L.BASE_DIR, 'inference', 'results_v4', 'fase0', 'pacf_ls')
 os.makedirs(OUT, exist_ok=True)
+# sufijo por target: varios jobs en paralelo (uno por target) no se pisan los archivos
+SUF = '' if sorted(args.targets) == sorted(L.TARGETS) else '_' + '_'.join(args.targets)
 G = L.load_gfz()
 BANDAS = [('12-20 h', 12, 20), ('diurna 20-28 h', 20, 28), ('1.2-3 d', 28.8, 72), ('3-7 d', 72, 168),
           ('7-14 d', 168, 336), ('14-21 d', 336, 504), ('21-64 d', 504, 64 * 24)]
@@ -148,8 +150,8 @@ md = ['# Fase 0, bloques 2 y 3: PACF de 504 rezagos y Lomb-Scargle\n',
       '`anom_meshora` = menos media (mes, hora) (nb14, causality v2); `anom_completa` = menos climatología de hora, día del año y F10.7P.\n']
 if rows_p:
     PR = pd.DataFrame(rows_p)
-    PR.to_csv(os.path.join(OUT, 'pacf_resumen.csv'), index=False)
-    pd.concat(curves).to_csv(os.path.join(OUT, 'pacf_curvas.csv'), index=False)
+    PR.to_csv(os.path.join(OUT, f'pacf_resumen{SUF}.csv'), index=False)
+    pd.concat(curves).to_csv(os.path.join(OUT, f'pacf_curvas{SUF}.csv'), index=False)
     md.append('## PACF de 504 rezagos horarios\n')
     md.append('`sig_mas_168h` = rezagos > 7 días fuera de ±1.96/√N (el azar esperado es `azar_mas_168h`); con N ~ 10⁵ la banda es '
               '±0.006, así que también se da `gt005_*` (|PACF| > 0.05, criterio de magnitud del análisis de 20 rezagos) y la '
@@ -162,8 +164,8 @@ if rows_p:
     md.append(L.tabla_md(agg.reset_index()) + '\n')
 if rows_b:
     B = pd.DataFrame(rows_b); K = pd.DataFrame(rows_k)
-    B.to_csv(os.path.join(OUT, 'ls_bandas.csv'), index=False); K.to_csv(os.path.join(OUT, 'ls_picos.csv'), index=False)
-    pd.concat(spectra).to_csv(os.path.join(OUT, 'ls_espectros.csv'), index=False)
+    B.to_csv(os.path.join(OUT, f'ls_bandas{SUF}.csv'), index=False); K.to_csv(os.path.join(OUT, f'ls_picos{SUF}.csv'), index=False)
+    pd.concat(spectra).to_csv(os.path.join(OUT, f'ls_espectros{SUF}.csv'), index=False)
     md.append('## Lomb-Scargle (promedio de periodogramas anuales)\n')
     md.append('Fracción de la potencia (periodos de 12 h a 64 d) en cada banda, media sobre estaciones, por target y variante:\n')
     piv = B.groupby(['target', 'variante', 'banda'])['frac_potencia'].mean().unstack('banda')[[b[0] for b in BANDAS]].round(3)
@@ -171,5 +173,5 @@ if rows_b:
     md.append('Tres picos principales por estación y variante (periodo en días):\n')
     top = K[K.rango <= 3].groupby(['station', 'target', 'variante'])['periodo_d'].apply(lambda s: ', '.join(f'{v:g}' for v in s)).reset_index()
     md.append(L.tabla_md(top) + '\n')
-open(os.path.join(OUT, 'resumen.md'), 'w', encoding='utf-8').write('\n'.join(md))
+open(os.path.join(OUT, f'resumen{SUF}.md'), 'w', encoding='utf-8').write('\n'.join(md))
 print(f'[DONE] {OUT} ({time.time() - t0:.0f}s)')
