@@ -50,7 +50,7 @@ __pycache__/
 *.egg-info/
 
 inference/jobs/logs/
-fn
-new
-old
-PYEOF
+
+# Material local (presentaciones, figuras, borradores .tex, PDFs del EC1): no va a git
+Claude outputs/
+/*.pdf

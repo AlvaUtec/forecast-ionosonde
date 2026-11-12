@@ -16,6 +16,14 @@ Por cada ventana se pronostica con varias VARIANTES y se guarda el error de cada
   abl:exogenas  Kp y F10.7obs permutadas a la vez (solo modelos Helio).
   abl:todas     Todas las covariables pasadas permutadas (queda solo el target).
 
+Con --static_only (descomposicion de la predictibilidad, nov-2026) se calculan solo:
+  pipe_median   referencia (requiere --scalers ckpt).
+  abl:todas     igual que arriba (misma permutacion por ventana: sirve de control contra la corrida previa).
+  abl:estaticas Latitude, Longitude y QD_Lat reemplazadas por las de OTRA estacion de entrenamiento,
+                elegida al azar por ventana (el modelo cree estar en otra estacion; valores que si vio).
+  abl:todo      abl:todas + abl:estaticas: solo queda la historia propia y el calendario (hora, dia del ano).
+  y se escribe en ablation_static[_helio]/{target}/ sin tocar la ablacion anterior.
+
 Importancia por ablacion de <var> = MAE(abl:<var>) - MAE(ABL_REF).
 ABL_REF = pipe_median con --scalers ckpt (v4: escala global de entrenamiento),
           win_median con --scalers refit (v3: escala por chunk).
@@ -123,9 +131,13 @@ parser.add_argument('--extra_covs', nargs='*', default=[],
                     help="Covariables extra a agregar (p.ej. --extra_covs TEC)")
 parser.add_argument('--slot', type=str, default=None, choices=['base', 'helio'],
                     help="Carpeta de salida: 'helio' escribe en *_helio aunque el modelo no use Kp/F10.7 (pares con/sin TEC)")
+parser.add_argument('--static_only', action='store_true',
+                    help="Solo pipe_median, abl:todas, abl:estaticas y abl:todo, en ablation_static[_helio]/")
 args = parser.parse_args()
+if args.static_only and args.scalers != 'ckpt':
+    parser.error("--static_only requiere --scalers ckpt (referencia pipe_median, modelos v4)")
 
-BASE_DIR   = "/home/alvamau/forecast/ionosonde_coverage"
+BASE_DIR   = os.environ.get("IONO_BASE_DIR", "/home/alvamau/forecast/ionosonde_coverage")
 DATA_DIR   = os.path.join(BASE_DIR, args.data_dir)
 HELIO_DIR  = os.path.join(BASE_DIR, "TFT_Chunks_Helio")
 WORK_DIR   = os.path.join(BASE_DIR, "checkpoints")
@@ -133,6 +145,8 @@ WORK_DIR   = os.path.join(BASE_DIR, "checkpoints")
 TARGET_COL = args.target
 
 SUBDIR  = "ablation_helio" if (args.use_helio_params if args.slot is None else args.slot == 'helio') else "ablation"
+if args.static_only:
+    SUBDIR = SUBDIR.replace("ablation", "ablation_static")
 OUT_DIR = os.path.join(BASE_DIR, "inference", args.results_dir, SUBDIR, TARGET_COL)
 
 STATIONS_TRAIN  = ["MILL", "JICA", "GRAH"]
@@ -309,9 +323,20 @@ def run_predict(series, covs, likelihood_params):
                          batch_size=64, verbose=False)
 
 
+# estaticas de cada estacion de entrenamiento (para abl:estaticas)
+STATIC_DF = {}
+for st in STATIONS_TRAIN:
+    fs = sorted(glob.glob(os.path.join(DATA_DIR, st, "*.parquet")))
+    if fs:
+        d0 = pd.read_parquet(fs[0], columns=['Latitude', 'Longitude', 'QD_Lat'])
+        STATIC_DF[st] = pd.DataFrame({c: [d0[c].iloc[0]] for c in ['Latitude', 'Longitude', 'QD_Lat']}).astype(np.float32)
+if args.static_only:
+    print("Estaticas de entrenamiento: " + "; ".join(f"{k} {v.values.ravel().round(2).tolist()}" for k, v in STATIC_DF.items()), flush=True)
+
 # ── LOOP PRINCIPAL ─────────────────────────────────────────────────────────────
 rng      = np.random.default_rng(args.seed)       # MISMO uso que explain_tft_windows.py
 rng_perm = np.random.default_rng(args.seed + 1)   # aparte, para no alterar el muestreo
+rng_stat = np.random.default_rng(args.seed + 2)   # estacion donante de abl:estaticas
 manifest = dict(model=args.model_name, ckpt=ckpt_file, target=TARGET_COL,
                 use_helio_params=bool(args.use_helio_params), n_windows=args.n_windows,
                 period=args.period, seed=args.seed, covariates=MODEL_COV_COLS, stations={})
@@ -374,7 +399,8 @@ for station in ALL_STATIONS:
                 # --- escalado del pipeline (Scaler de Darts, primer chunk de train) ---
                 t_pipe = scaler_t.transform(t_win).astype(np.float32)
                 p_pipe = scaler_p.transform(p_win).astype(np.float32)
-                S_smp.append(t_pipe[:INPUT_CHUNK]); C_smp.append(p_pipe); meta_smp.append((wid, 'pipe_sample'))
+                if not args.static_only:
+                    S_smp.append(t_pipe[:INPUT_CHUNK]); C_smp.append(p_pipe); meta_smp.append((wid, 'pipe_sample'))
                 S_med.append(t_pipe[:INPUT_CHUNK]); C_med.append(p_pipe); meta_med.append((wid, 'pipe_median'))
 
                 # --- escalado por contexto de la ventana ---
@@ -387,13 +413,16 @@ for station in ALL_STATIONS:
                 Tw = (T - t_lo) / t_rg
                 Pw = (P - p_lo) / p_rg
                 t_w = make_ts(t_win, Tw)[:INPUT_CHUNK]
-                S_med.append(t_w); C_med.append(make_ts(p_win, Pw)); meta_med.append((wid, 'win_median'))
+                if not args.static_only:
+                    S_med.append(t_w); C_med.append(make_ts(p_win, Pw)); meta_med.append((wid, 'win_median'))
 
                 grupos = {f"abl:{c}": [jc] for jc, c in enumerate(MODEL_COV_COLS)}
                 if args.use_helio_params:
                     grupos["abl:exogenas"] = [MODEL_COV_COLS.index(c) for c in HELIO_COLS]
                 grupos["abl:todas"] = list(range(len(MODEL_COV_COLS)))
-                perm = rng_perm.permutation(INPUT_CHUNK)
+                if args.static_only:
+                    grupos = {"abl:todas": grupos["abl:todas"]}
+                perm = rng_perm.permutation(INPUT_CHUNK)   # una por ventana, igual que la corrida completa
                 if ABL_REF == 'pipe_median':
                     P_ref, t_ref, p_tmpl = vals2d(p_pipe), t_pipe[:INPUT_CHUNK], p_pipe
                 else:
@@ -403,16 +432,23 @@ for station in ALL_STATIONS:
                     for jc in cols:
                         Pa[:INPUT_CHUNK, jc] = P_ref[:INPUT_CHUNK, jc][perm]
                     S_med.append(t_ref); C_med.append(make_ts(p_tmpl, Pa)); meta_med.append((wid, nombre))
+                static_from = None
+                if args.static_only:
+                    static_from = str(rng_stat.choice([s for s in STATIONS_TRAIN if s != station and s in STATIC_DF]))
+                    t_sw = t_ref.with_static_covariates(STATIC_DF[static_from])
+                    S_med.append(t_sw); C_med.append(p_tmpl); meta_med.append((wid, 'abl:estaticas'))
+                    S_med.append(t_sw); C_med.append(make_ts(p_tmpl, Pa)); meta_med.append((wid, 'abl:todo'))  # Pa = abl:todas
 
                 info[wid] = dict(y_true=y_true, t_lo=float(t_lo[0]), t_rg=float(t_rg[0]),
                                  base=dict(window_id=wid, station=station, chunk=os.path.basename(archivo),
                                            offset=off, t0=t0, hour_utc=int(pd.Timestamp(t0).hour),
+                                           static_from=static_from,
                                            kp_mean=kp_mean, kp_max=kp_max, f107_mean=f107_mean,
                                            target_std_ctx=float(np.nanstd(ctx_raw)),
                                            mae_persistence=float(np.nanmean(np.abs(ctx_raw[-1] - y_true)))))
 
             preds_med = run_predict(S_med, C_med, True)
-            preds_smp = run_predict(S_smp, C_smp, False)
+            preds_smp = run_predict(S_smp, C_smp, False) if S_smp else []
 
             def guardar(wid, variante, y_pred):
                 d = info[wid]
