@@ -1,0 +1,30 @@
+{
+  "target": "foF2",
+  "period": "test",
+  "lags": [
+    1,
+    2,
+    3,
+    6,
+    12,
+    24
+  ],
+  "n_surrogates": 999,
+  "drivers": [
+    "hF2",
+    "hmF2",
+    "yF2",
+    "scaleF2",
+    "Kp",
+    "F10.7obs"
+  ],
+  "mask_missing": true,
+  "anomaly": false,
+  "anomaly_mode": "none",
+  "granger_surrogates": 999,
+  "toda_yamamoto": true,
+  "ty_p": 24,
+  "ty_dmax": 1,
+  "f107_driver": "F10.7obs",
+  "generado": "2026-11-12 10:02:23.209633"
+}

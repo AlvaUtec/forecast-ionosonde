@@ -1,0 +1,55 @@
+grupo,contexto,n_ventanas_actual,politica,ventanas_utiles,pct_vs_actual,pct_targets_rellenados
+"entrenamiento (MILL+JICA+GRAH, <=2022)",2016,1961853,actual (pérdida puntúa rellenados),1961853,100.0,5.085
+"entrenamiento (MILL+JICA+GRAH, <=2022)",2016,1961853,enmascarar la pérdida,1961853,100.0,0.0
+"entrenamiento (MILL+JICA+GRAH, <=2022)",2016,1961853,descartar si el horizonte tiene relleno,1788954,91.19,0.0
+"entrenamiento (MILL+JICA+GRAH, <=2022)",2016,1961853,descartar si contexto u horizonte tienen relleno,611167,31.15,0.0
+"entrenamiento (MILL+JICA+GRAH, <=2022)",2016,1961853,cortar en rachas > 672 pasos (168 h),1961853,100.0,5.085
+"entrenamiento (MILL+JICA+GRAH, <=2022)",2016,1961853,cortar en rachas > 288 pasos (72 h),1822551,92.9,3.657
+"entrenamiento (MILL+JICA+GRAH, <=2022)",2016,1961853,cortar en rachas > 96 pasos (24 h),1602074,81.66,1.971
+"entrenamiento (MILL+JICA+GRAH, <=2022)",2016,1961853,cortar en rachas > 48 pasos (12 h),1379736,70.33,1.173
+"entrenamiento (MILL+JICA+GRAH, <=2022)",2016,1961853,cortar en rachas > 24 pasos (6 h),1197732,61.05,0.586
+"entrenamiento (MILL+JICA+GRAH, <=2022)",672,2049104,actual (pérdida puntúa rellenados),2049104,100.0,5.229
+"entrenamiento (MILL+JICA+GRAH, <=2022)",672,2049104,enmascarar la pérdida,2049104,100.0,0.0
+"entrenamiento (MILL+JICA+GRAH, <=2022)",672,2049104,descartar si el horizonte tiene relleno,1864432,90.99,0.0
+"entrenamiento (MILL+JICA+GRAH, <=2022)",672,2049104,descartar si contexto u horizonte tienen relleno,1121265,54.72,0.0
+"entrenamiento (MILL+JICA+GRAH, <=2022)",672,2049104,cortar en rachas > 672 pasos (168 h),2049104,100.0,5.229
+"entrenamiento (MILL+JICA+GRAH, <=2022)",672,2049104,cortar en rachas > 288 pasos (72 h),1978979,96.58,3.869
+"entrenamiento (MILL+JICA+GRAH, <=2022)",672,2049104,cortar en rachas > 96 pasos (24 h),1860084,90.78,2.229
+"entrenamiento (MILL+JICA+GRAH, <=2022)",672,2049104,cortar en rachas > 48 pasos (12 h),1740837,84.96,1.36
+"entrenamiento (MILL+JICA+GRAH, <=2022)",672,2049104,cortar en rachas > 24 pasos (6 h),1622636,79.19,0.764
+"entrenamiento (MILL+JICA+GRAH, <=2022)",288,2074064,actual (pérdida puntúa rellenados),2074064,100.0,5.282
+"entrenamiento (MILL+JICA+GRAH, <=2022)",288,2074064,enmascarar la pérdida,2074064,100.0,0.0
+"entrenamiento (MILL+JICA+GRAH, <=2022)",288,2074064,descartar si el horizonte tiene relleno,1885883,90.93,0.0
+"entrenamiento (MILL+JICA+GRAH, <=2022)",288,2074064,descartar si contexto u horizonte tienen relleno,1431679,69.03,0.0
+"entrenamiento (MILL+JICA+GRAH, <=2022)",288,2074064,cortar en rachas > 672 pasos (168 h),2074064,100.0,5.282
+"entrenamiento (MILL+JICA+GRAH, <=2022)",288,2074064,cortar en rachas > 288 pasos (72 h),2026638,97.71,3.954
+"entrenamiento (MILL+JICA+GRAH, <=2022)",288,2074064,cortar en rachas > 96 pasos (24 h),1947265,93.89,2.338
+"entrenamiento (MILL+JICA+GRAH, <=2022)",288,2074064,cortar en rachas > 48 pasos (12 h),1876539,90.48,1.468
+"entrenamiento (MILL+JICA+GRAH, <=2022)",288,2074064,cortar en rachas > 24 pasos (6 h),1800783,86.82,0.874
+"todas (21 estaciones, todos los años)",2016,8432842,actual (pérdida puntúa rellenados),8432842,100.0,6.508
+"todas (21 estaciones, todos los años)",2016,8432842,enmascarar la pérdida,8432842,100.0,0.0
+"todas (21 estaciones, todos los años)",2016,8432842,descartar si el horizonte tiene relleno,7550324,89.53,0.0
+"todas (21 estaciones, todos los años)",2016,8432842,descartar si contexto u horizonte tienen relleno,3276281,38.85,0.0
+"todas (21 estaciones, todos los años)",2016,8432842,cortar en rachas > 672 pasos (168 h),8432842,100.0,6.508
+"todas (21 estaciones, todos los años)",2016,8432842,cortar en rachas > 288 pasos (72 h),7734552,91.72,3.833
+"todas (21 estaciones, todos los años)",2016,8432842,cortar en rachas > 96 pasos (24 h),6915609,82.01,2.026
+"todas (21 estaciones, todos los años)",2016,8432842,cortar en rachas > 48 pasos (12 h),6257532,74.2,1.198
+"todas (21 estaciones, todos los años)",2016,8432842,cortar en rachas > 24 pasos (6 h),5617041,66.61,0.486
+"todas (21 estaciones, todos los años)",672,8969787,actual (pérdida puntúa rellenados),8969787,100.0,6.905
+"todas (21 estaciones, todos los años)",672,8969787,enmascarar la pérdida,8969787,100.0,0.0
+"todas (21 estaciones, todos los años)",672,8969787,descartar si el horizonte tiene relleno,7984514,89.02,0.0
+"todas (21 estaciones, todos los años)",672,8969787,descartar si contexto u horizonte tienen relleno,5255228,58.59,0.0
+"todas (21 estaciones, todos los años)",672,8969787,cortar en rachas > 672 pasos (168 h),8969787,100.0,6.905
+"todas (21 estaciones, todos los años)",672,8969787,cortar en rachas > 288 pasos (72 h),8520838,94.99,4.501
+"todas (21 estaciones, todos los años)",672,8969787,cortar en rachas > 96 pasos (24 h),7976307,88.92,2.281
+"todas (21 estaciones, todos los años)",672,8969787,cortar en rachas > 48 pasos (12 h),7591514,84.63,1.385
+"todas (21 estaciones, todos los años)",672,8969787,cortar en rachas > 24 pasos (6 h),7164601,79.87,0.657
+"todas (21 estaciones, todos los años)",288,9126075,actual (pérdida puntúa rellenados),9126075,100.0,7.056
+"todas (21 estaciones, todos los años)",288,9126075,enmascarar la pérdida,9126075,100.0,0.0
+"todas (21 estaciones, todos los años)",288,9126075,descartar si el horizonte tiene relleno,8106410,88.83,0.0
+"todas (21 estaciones, todos los años)",288,9126075,descartar si contexto u horizonte tienen relleno,6356626,69.65,0.0
+"todas (21 estaciones, todos los años)",288,9126075,cortar en rachas > 672 pasos (168 h),9126075,100.0,7.056
+"todas (21 estaciones, todos los años)",288,9126075,cortar en rachas > 288 pasos (72 h),8789233,96.31,4.8
+"todas (21 estaciones, todos los años)",288,9126075,cortar en rachas > 96 pasos (24 h),8359006,91.59,2.439
+"todas (21 estaciones, todos los años)",288,9126075,cortar en rachas > 48 pasos (12 h),8101848,88.78,1.505
+"todas (21 estaciones, todos los años)",288,9126075,cortar en rachas > 24 pasos (6 h),7802066,85.49,0.771
