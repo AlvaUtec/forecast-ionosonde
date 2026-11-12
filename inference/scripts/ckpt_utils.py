@@ -72,3 +72,25 @@ def median_series(pred, target_col):
     v = pred.values(copy=True).reshape(len(pred), -1)
     med = v[:, v.shape[1] // 2] if v.shape[1] > 1 else v[:, 0]
     return TimeSeries.from_times_and_values(pred.time_index, med.astype(np.float32), columns=[target_col])
+
+
+def predict_quantiles(model, scaler_t, target_col, series_list, covs_list, n):
+    """Predice un LOTE de ventanas con predict_likelihood_parameters=True y devuelve, por ventana,
+    (time_index, [q0.10, q0.50, q0.90]) ya en unidades fisicas (inverse_transform de cada cuantil por separado).
+    Con un min-max global el inverse es monotono, asi que el orden de los cuantiles se conserva."""
+    import numpy as np
+    from darts import TimeSeries
+    preds = model.predict(n=n, series=series_list, past_covariates=covs_list, num_samples=1,
+                          predict_likelihood_parameters=True, verbose=False)
+    if not isinstance(preds, list):
+        preds = [preds]
+    out = []
+    for pr in preds:
+        v = pr.values(copy=True).reshape(len(pr), -1)
+        cols = [0, v.shape[1] // 2, v.shape[1] - 1]
+        qs = []
+        for j in cols:
+            ts = TimeSeries.from_times_and_values(pr.time_index, v[:, j].astype(np.float32), columns=[target_col])
+            qs.append(scaler_t.inverse_transform(ts).values().ravel().astype(np.float64))
+        out.append((pr.time_index, qs))
+    return out

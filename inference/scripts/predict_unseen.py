@@ -85,6 +85,8 @@ parser.add_argument('--extra_covs', nargs='*', default=[],
                     help="Covariables extra a agregar (p.ej. --extra_covs TEC)")
 parser.add_argument('--slot', type=str, default=None, choices=['base', 'helio'],
                     help="Carpeta de salida: 'helio' escribe en *_helio aunque el modelo no use Kp/F10.7 (pares con/sin TEC)")
+parser.add_argument('--batch_size', type=int, default=64,
+                    help="Ventanas por llamada a predict (solo con --median; guarda q0.10, q0.50 y q0.90)")
 args = parser.parse_args()
 
 BASE_DIR         = os.environ.get("IONO_BASE_DIR", "/home/alvamau/forecast/ionosonde_coverage")
@@ -251,6 +253,45 @@ for station in args.stations:
         ts_real = ts_t if args.scalers == 'ckpt' else scaler_t.inverse_transform(ts_sc)
 
         n_steps = len(ts_sc) - INPUT_CHUNK
+        if args.median:
+            # camino por lotes: mismos origenes que el bucle de abajo, guarda los tres cuantiles
+            from ckpt_utils import predict_quantiles
+            ends = []
+            for step in range(0, len(ts_sc) - INPUT_CHUNK, FORECAST_HORIZON):
+                end_ctx = INPUT_CHUNK + step
+                if end_ctx + FORECAST_HORIZON > len(ts_sc):
+                    break
+                ends.append(end_ctx)
+            for b0 in range(0, len(ends), args.batch_size):
+                lote = ends[b0:b0 + args.batch_size]
+                S = [ts_sc[e - INPUT_CHUNK:e] for e in lote]
+                C = [tp_sc[e - INPUT_CHUNK:e + FORECAST_HORIZON] for e in lote]
+                try:
+                    res = predict_quantiles(model, scaler_t, TARGET_COL, S, C, FORECAST_HORIZON)
+                except Exception as ex:
+                    print(f"    [SKIP lote {b0}] {ex}")
+                    continue
+                for e, (tidx, (q10, q50, q90)) in zip(lote, res):
+                    yt_all = ts_real[e:e + FORECAST_HORIZON].values().ravel()
+                    for h in range(min(len(q50), len(yt_all))):
+                        y_true, y_pred = float(yt_all[h]), float(q50[h])
+                        all_rows.append({
+                            'station':      station,
+                            'chunk_idx':    chunk_idx,
+                            'chunk_file':   os.path.basename(archivo),
+                            'time':         tidx[h],
+                            'horizon_step': h + 1,
+                            'horizon_h':    (h + 1) * 0.25,
+                            f'{TARGET_COL}_true': y_true,
+                            f'{TARGET_COL}_q50':  y_pred,
+                            f'{TARGET_COL}_q10':  float(q10[h]),
+                            f'{TARGET_COL}_q90':  float(q90[h]),
+                            'abs_error':    abs(y_pred - y_true),
+                            'sq_error':     (y_pred - y_true) ** 2,
+                            'pct_error':    abs(y_pred - y_true) / (abs(y_true) + 1e-8) * 100,
+                        })
+            continue
+
         for step in range(0, n_steps, FORECAST_HORIZON):
             end_ctx = INPUT_CHUNK + step
             if end_ctx + FORECAST_HORIZON > len(ts_sc):
