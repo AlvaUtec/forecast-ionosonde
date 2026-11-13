@@ -83,10 +83,10 @@ t0 = time.time()
 
 # ── forzantes causales (una vez) ──────────────────────────────────────────────
 G = L.load_gfz()
-f = G['F10.7obs'].interpolate('time', limit=5)
+f = G['F10.7obs'].ffill()                                             # faltantes: último valor (causal)
 med27p = f.shift(1).rolling(27, min_periods=10).median()
-f_c = f.mask(f / med27p > 1.5).interpolate('time', limit=5)          # limpieza causal
-f107p_causal = (f_c + f_c.shift(1).rolling(81, min_periods=41).mean()) / 2
+f_c = f.mask(f / med27p > 1.5).ffill()                                # limpieza causal: día con fulguración → día previo
+f107p_causal = (f_c + f_c.shift(1).rolling(81, min_periods=1).mean()) / 2
 DAILY_PREV = pd.DataFrame({'SN_prev': G['SN'], 'F107P_prev': f107p_causal}).shift(1, freq='1D')  # valor del día D-1 en D
 DST = L.load_dst()['Dst']
 print(f'GFZ {G.index.min().date()}–{G.index.max().date()}; Dst {DST.index.min()}–{DST.index.max()}; '
@@ -103,8 +103,13 @@ def helio_twin(idx):
     for c in DAILY_PREV:
         h[c] = DAILY_PREV[c].reindex(idx.normalize()).to_numpy()
     n_nan = h.isna().sum().to_dict()
-    h = h.ffill().bfill()   # solo faltantes sueltos de GFZ/OMNI (se reportan); bfill solo afecta al inicio de 2000
+    h = h.ffill().bfill()   # sobre la serie maestra continua: ffill es causal; bfill solo toca las primeras horas de 2000
     return h.astype(np.float32), n_nan
+
+
+# serie maestra continua (un chunk puede caer entero en un faltante de GFZ: ffill por chunk no bastaba)
+H_MASTER, HELIO_NAN = helio_twin(pd.date_range(T0, T1, freq='15min'))
+print(f'Helio maestro: faltantes antes de rellenar {HELIO_NAN}', flush=True)
 
 
 def alinear(raw_v, gidx):
@@ -142,6 +147,9 @@ for st in STS:
     # mediana de entrenamiento para el código 4
     med = {v: float(np.nanmedian(np.where(gidx <= L.TRAIN_END, val[v], np.nan))) if np.isfinite(
         np.where(gidx <= L.TRAIN_END, val[v], np.nan)).any() else float(np.nanmedian(val[v])) for v in L.IONO}
+    for v in L.IONO:
+        if not np.isfinite(med[v]):
+            print(f'  [AVISO] {st}: {v} nunca medido; queda en 0 con fill_{v} = 4', flush=True); med[v] = 0.0
     lat, lon, qd = META[st]
     if not args.no_write:
         for d in (os.path.join(OUT, st), os.path.join(HOUT, st)):
@@ -193,15 +201,18 @@ for st in STS:
         name = f'{st}_chunk_{k_out:03d}'
         df['Station_ID'] = st; df['Chunk_ID'] = name
         df.index.name = 'DATE'
-        h, n_nan = helio_twin(idx)
+        h = H_MASTER.reindex(idx)
         h.index.name = 'DATE'
-        assert df[L.IONO].notna().all().all() and h.notna().all().all() and h.index.equals(df.index)
+        bad = {c: int(x) for c, x in df[L.IONO].isna().sum().items() if x}
+        bad.update({c: int(x) for c, x in h.isna().sum().items() if x})
+        if bad or not h.index.equals(df.index):
+            raise RuntimeError(f'{st} {name} [{idx[0]} – {idx[-1]}]: NaN tras rellenar {bad}; '
+                               f'medianas {med}; índices iguales {h.index.equals(df.index)}')
         if not args.no_write:
             df.to_parquet(os.path.join(OUT, st, name + '.parquet'), engine='pyarrow', compression='snappy')
             h.to_parquet(os.path.join(HOUT, st, name + '.parquet'), engine='pyarrow', compression='snappy')
         row = dict(station=st, chunk=name, inicio=idx[0], fin=idx[-1], pasos=n, dias=round(n / 96, 1),
-                   **{f'obs_{v}_pct': round(100 * obs[v][a2:b2].mean(), 2) for v in L.IONO},
-                   **{f'helio_nan_{c}': int(x) for c, x in n_nan.items()})
+                   **{f'obs_{v}_pct': round(100 * obs[v][a2:b2].mean(), 2) for v in L.IONO})
         for T in L.TARGETS:
             seg = df[f'seg_{T}'].to_numpy()
             nseg = [int((seg == s).sum()) for s in np.unique(seg[seg >= 0])]
@@ -259,6 +270,7 @@ md = ['# preprocess_v5: chunks regenerados\n',
       '## Concordancia de lo observado con TFT_Masks_v5 (E14), en el índice de los chunks viejos\n',
       'Debe ser ~100 %; `solo_mascara_v5` debería explicarse por los valores fuera de límites, que E14 no quitaba.\n',
       (L.tabla_md(K) if len(K) else '(sin máscaras)') + '\n',
+      f'Faltantes de la serie Helio maestra antes del relleno causal: {HELIO_NAN}.\n',
       f'Tiempo total: {time.time() - t0:.0f} s.\n']
 open(os.path.join(ROUT, 'resumen.md'), 'w', encoding='utf-8').write('\n'.join(md))
 print(f'[DONE] {ROUT} ({time.time() - t0:.0f}s)')
