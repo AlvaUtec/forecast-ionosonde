@@ -25,6 +25,23 @@ mkdir -p outputs/train inference/jobs/logs
 source inference/jobs/variants.sh
 check_gpu inference/jobs/job_v5.sh $VARIANT $TARGET "$@"
 
+# La GPU asignada puede venir ocupada por un proceso ajeno (29006295: otro proceso tenía 41.9 de 44.4 GB de la L40S y el
+# nuestro, 2.4 GB). Se registra el estado y, si quedan < MIN_FREE_GB libres, se excluye el nodo y se reencola.
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+echo "=== GPU en $SLURMD_NODENAME (CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES) ==="
+nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv
+nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv
+FREE_GB=$(python -c "import torch; f,t=torch.cuda.mem_get_info(); print(int(f/2**30))" 2>/dev/null || echo 0)
+echo "memoria libre: ${FREE_GB} GB"
+if [ "$FREE_GB" -lt "${MIN_FREE_GB:-30}" ]; then
+  export EXCLUDE_NODES=${EXCLUDE_NODES:+$EXCLUDE_NODES,}$SLURMD_NODENAME
+  n=$(echo "$EXCLUDE_NODES" | tr ',' '\n' | sort -u | wc -l)
+  echo "!!! GPU de $SLURMD_NODENAME ocupada por otro proceso (${FREE_GB} GB libres). Nodos excluidos: $EXCLUDE_NODES"
+  if [ "$n" -gt 3 ]; then echo "!!! Más de 3 nodos con la GPU ocupada: no se reencola."; exit 1; fi
+  sbatch -J "$SLURM_JOB_NAME" -t "$(squeue -h -j $SLURM_JOB_ID -o %l)" --exclude="$EXCLUDE_NODES" --export=ALL inference/jobs/job_v5.sh $VARIANT $TARGET "$@"
+  exit 0
+fi
+
 case $VARIANT in
   base)      A="--variant base" ;;
   helio)     A="--variant helio" ;;

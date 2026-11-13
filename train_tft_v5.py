@@ -55,6 +55,7 @@ p.add_argument('--smoke_batches', type=int, default=300)
 p.add_argument('--smoke_frac', type=float, default=0.3)
 p.add_argument('--check_only', action='store_true', help='solo construye datos y corre los chequeos (CPU)')
 p.add_argument('--accelerator', default='gpu')
+p.add_argument('--num_workers', type=int, default=4, help='procesos del DataLoader (el job pide 8 CPU)')
 args = p.parse_args()
 
 L, H = args.context, args.horizon
@@ -256,7 +257,9 @@ else:
 print('\n=== FIT ===', flush=True)
 model.fit(series=TR_T, past_covariates=TR_P, future_covariates=TR_F, sample_weight=TR_W,
           val_series=VA_T, val_past_covariates=VA_P, val_future_covariates=VA_F, val_sample_weight=VA_W,
-          verbose=False)
+          verbose=False,
+          dataloader_kwargs={'num_workers': args.num_workers, 'pin_memory': args.accelerator == 'gpu',
+                             'persistent_workers': args.num_workers > 0})
 trn = model.trainer
 print(f'FIN DE CORRIDA — epoch={trn.current_epoch} global_step={trn.global_step} | {(time.time() - T_START) / 3600:.2f} h',
       flush=True)
