@@ -37,12 +37,15 @@ p.add_argument('--skip_pacf', action='store_true')
 p.add_argument('--ls_oversample', type=float, default=5.0)
 p.add_argument('--ls_min_period_h', type=float, default=12.0)
 p.add_argument('--ls_max_period_d', type=float, default=64.0)
+p.add_argument('--mask_dir', default=None, help='TFT_Masks_v5: usa la máscara y los valores corregidos del target')
 args = p.parse_args()
 
 OUT = os.path.join(L.BASE_DIR, 'inference', 'results_v4', 'fase0', 'pacf_ls')
 os.makedirs(OUT, exist_ok=True)
 # sufijo por target: varios jobs en paralelo (uno por target) no se pisan los archivos
 SUF = '' if sorted(args.targets) == sorted(L.TARGETS) else '_' + '_'.join(args.targets)
+if args.mask_dir:
+    SUF += '_v5'
 G = L.load_gfz()
 BANDAS = [('12-20 h', 12, 20), ('diurna 20-28 h', 20, 28), ('1.2-3 d', 28.8, 72), ('3-7 d', 72, 168),
           ('7-14 d', 168, 336), ('14-21 d', 336, 504), ('21-64 d', 504, 64 * 24)]
@@ -74,13 +77,17 @@ for st in args.stations:
         print(f'[SKIP] {st}'); continue
     if args.period == 'train':
         D = D[D.index <= L.TRAIN_END]
-    Hf = L.hourly(D, args.targets, mask_missing=False)
-    Hm = L.hourly(D, args.targets, mask_missing=True)
-    f107p = L.daily_to_index(G['F10.7P_c'], Hm.index)
-    in_chunk = Hf['_chunk'].notna().to_numpy()
+    D.attrs['station'] = st
     for tgt in args.targets:
         if tgt not in D:
             continue
+        Dt = L.aplicar_mascara_v5(D, tgt, args.mask_dir) if args.mask_dir else D
+        if Dt is None:
+            print(f'[SKIP] {st} {tgt}: sin máscara v5'); continue
+        Hf = L.hourly(Dt, [tgt], mask_missing=False)
+        Hm = L.hourly(Dt, [tgt], mask_missing=True)
+        f107p = L.daily_to_index(G['F10.7P_c'], Hm.index)
+        in_chunk = Hf['_chunk'].notna().to_numpy()
         V, r2 = variantes(Hf, Hm, tgt, in_chunk, in_chunk & np.isfinite(Hm[tgt].to_numpy(float)), f107p)
         chunk = Hf['_chunk'].to_numpy()
         # ── PACF ──

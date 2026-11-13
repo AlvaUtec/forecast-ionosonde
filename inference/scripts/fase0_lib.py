@@ -64,7 +64,9 @@ def load_station(st, data_dir=None, helio_dir=None, cols=None):
         return None
     D = pd.concat(frames).sort_index()
     D.index = pd.DatetimeIndex(D.index).astype('datetime64[ns]')
-    return D[~D.index.duplicated(keep='first')]
+    D = D[~D.index.duplicated(keep='first')]
+    D.attrs['station'] = st
+    return D
 
 
 # ── índices de GFZ ────────────────────────────────────────────────────────────
@@ -114,7 +116,7 @@ def kp_to_index(g, idx):
 
 
 # ── climatologías y anomalías ─────────────────────────────────────────────────
-def climatology_design(idx, f107p):
+def climatology_design(idx, f107p, n_hour=3, n_doy=2, n_inter=1, n_p_hour=2, n_p_doy=1):
     """Diseño de la climatología completa: armónicos de la hora (3) y del día del año (2),
     sus productos de primer orden, F10.7P (lineal y cuadrático) y su interacción con la hora
     (2 armónicos) y con el día del año (1 armónico)."""
@@ -123,20 +125,20 @@ def climatology_design(idx, f107p):
     d = 2 * np.pi * (idx.dayofyear - 1 + (idx.hour + idx.minute / 60.0) / 24.0).to_numpy() / 365.25
     P = (np.asarray(f107p, float) - 150.0) / 100.0
     cols = [np.ones(len(idx))]
-    H = [f(k * h) for k in (1, 2, 3) for f in (np.sin, np.cos)]
-    Dd = [f(k * d) for k in (1, 2) for f in (np.sin, np.cos)]
+    H = [f(k * h) for k in range(1, n_hour + 1) for f in (np.sin, np.cos)]
+    Dd = [f(k * d) for k in range(1, n_doy + 1) for f in (np.sin, np.cos)]
     cols += H + Dd
-    cols += [a * b for a in H[:2] for b in Dd[:2]]
+    cols += [a * b for a in H[:2 * n_inter] for b in Dd[:2 * n_inter]]
     cols += [P, P ** 2]
-    cols += [P * a for a in H[:4]] + [P * b for b in Dd[:2]]
+    cols += [P * a for a in H[:2 * n_p_hour]] + [P * b for b in Dd[:2 * n_p_doy]]
     return np.column_stack(cols)
 
 
-def anomaly_full(y, idx, f107p, fit_mask=None):
+def anomaly_full(y, idx, f107p, fit_mask=None, **design):
     """y - climatología(hora, día del año, F10.7P) ajustada por MCO en las filas fit_mask y finitas.
     Devuelve (anomalía, R² del ajuste)."""
     y = np.asarray(y, float)
-    X = climatology_design(idx, f107p)
+    X = climatology_design(idx, f107p, **design)
     ok = np.isfinite(y) & np.isfinite(X).all(axis=1)
     if fit_mask is not None:
         ok &= np.asarray(fit_mask, bool)
@@ -266,3 +268,75 @@ def lomb_scargle(t, y, freqs, block=64):
         yc, ys = c @ y, s @ y
         out[i:i + block] = (yc ** 2 / (c ** 2).sum(1) + ys ** 2 / (s ** 2).sum(1)) / (n * var)
     return out
+
+
+# ── datos crudos (outputs/{EST}_data.txt de fetch_coverage.py) ─────────────────
+RAW_COLS = ['DATE', 'Unknown', 'foF2', 'NN', 'hF2', 'NN2', 'hF', 'NN3',
+            'hmF2', 'NN4', 'yF2', 'NN5', 'yF1', 'NN6', 'scaleF2', 'NN7']
+
+
+def load_raw_txt(st, outputs_dir=None):
+    """Lee outputs/{EST}_data.txt igual que H5_converter.ipynb pero SIN descartar filas:
+    cada variable es NaN donde vale '---' o '0' (la regla de limpieza del conversor), por separado.
+    Devuelve DataFrame indexado por fecha (sin zona, sin duplicados: se conserva el primero, como
+    Preprocesamiento) con las 5 variables y 'fila_completa' (la fila que el conversor sí conservaba)."""
+    outputs_dir = outputs_dir or os.path.join(BASE_DIR, 'outputs')
+    path = os.path.join(outputs_dir, f'{st}_data.txt')
+    if not os.path.exists(path):
+        return None
+    raw = pd.read_csv(path, sep=r'\s+', header=None, names=RAW_COLS, dtype=str)
+    out = pd.DataFrame(index=pd.to_datetime(raw['DATE']).dt.tz_localize(None))
+    for c in IONO:
+        v = raw[c].to_numpy()
+        bad = (v == '---') | (v == '0') | pd.isna(v)
+        x = pd.to_numeric(pd.Series(v), errors='coerce').to_numpy(dtype=float)
+        x[bad] = np.nan
+        out[c] = x.astype(np.float32)
+    out['fila_completa'] = out[IONO].notna().all(axis=1).to_numpy()
+    out.index = pd.DatetimeIndex(out.index).astype('datetime64[ns]')
+    out = out[~out.index.duplicated(keep='first')]
+    return out.sort_index()
+
+
+def gap_lengths(isnan):
+    """Para cada posición NaN, la longitud total de su hueco (0 donde no es NaN)."""
+    isnan = np.asarray(isnan, bool)
+    d = np.diff(np.concatenate([[0], isnan.astype(np.int8), [0]]))
+    s = np.where(d == 1)[0]; e = np.where(d == -1)[0]
+    out = np.zeros(len(isnan), dtype=np.int64)
+    for a, b in zip(s, e):
+        out[a:b] = b - a
+    return out
+
+
+def aplicar_mascara_v5(D, tgt, mask_dir):
+    """Devuelve una copia de D donde el target usa la máscara corregida (TFT_Masks_v5): valor observado alineado
+    donde obs_{tgt}, forward-fill dentro de cada chunk en el resto (como entraría al modelo), y
+    is_missing = 1 donde no hay observación. Si no hay archivo de máscara, devuelve None."""
+    f = os.path.join(mask_dir, f"{D.attrs.get('station', '')}.parquet")
+    if not os.path.exists(f):
+        return None
+    M = pd.read_parquet(f, columns=[f'obs_{tgt}', f'val_{tgt}']).reindex(D.index)
+    obs = M[f'obs_{tgt}'].fillna(False).to_numpy(bool)
+    out = D.copy()
+    v = pd.Series(np.where(obs, M[f'val_{tgt}'].to_numpy(float), np.nan), index=D.index)
+    out[tgt] = v.groupby(D['_chunk']).ffill().to_numpy()
+    out['is_missing'] = (~obs).astype(int)
+    return out
+
+
+def solar_zenith(idx, lat, lon):
+    """Ángulo cenital solar (grados) para instantes UTC, latitud y longitud (este positiva), con las fórmulas de la
+    NOAA (Spencer 1971 para la declinación y la ecuación del tiempo; error típico < 0.5°)."""
+    idx = pd.DatetimeIndex(idx)
+    hour = (idx.hour + idx.minute / 60.0 + idx.second / 3600.0).to_numpy()
+    g = 2 * np.pi / 365.0 * (idx.dayofyear.to_numpy() - 1 + (hour - 12) / 24.0)
+    eqt = 229.18 * (0.000075 + 0.001868 * np.cos(g) - 0.032077 * np.sin(g)
+                    - 0.014615 * np.cos(2 * g) - 0.040849 * np.sin(2 * g))
+    dec = (0.006918 - 0.399912 * np.cos(g) + 0.070257 * np.sin(g) - 0.006758 * np.cos(2 * g)
+           + 0.000907 * np.sin(2 * g) - 0.002697 * np.cos(3 * g) + 0.00148 * np.sin(3 * g))
+    tst = hour * 60.0 + eqt + 4.0 * lon                    # tiempo solar verdadero (min)
+    ha = np.deg2rad(tst / 4.0 - 180.0)
+    phi = np.deg2rad(lat)
+    cz = np.sin(phi) * np.sin(dec) + np.cos(phi) * np.cos(dec) * np.cos(ha)
+    return np.rad2deg(np.arccos(np.clip(cz, -1, 1)))
