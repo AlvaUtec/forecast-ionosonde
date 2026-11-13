@@ -340,3 +340,36 @@ def solar_zenith(idx, lat, lon):
     phi = np.deg2rad(lat)
     cz = np.sin(phi) * np.sin(dec) + np.cos(phi) * np.cos(dec) * np.cos(ha)
     return np.rad2deg(np.arccos(np.clip(cz, -1, 1)))
+
+
+def reconstruir_preproc_v4(raw):
+    """Preprocesamiento de TFT_Chunks_Ready reconstruido desde load_raw_txt (fidelidad 100 % en E14):
+    filas completas, rejilla exacta con asfreq, spline limit=12, bandera global, corte en rachas >= 672.
+    Devuelve (índice de la rejilla, nan0 = NaN antes de interpolar [igual para las 5 variables],
+    is_missing reconstruido, corte)."""
+    comp = raw.loc[raw['fila_completa'], IONO]
+    grid = comp.resample('15min').asfreq()
+    nan0 = grid[IONO[0]].isna().to_numpy()
+    for c in IONO:
+        if grid[c].notna().sum() >= 4:
+            try:
+                grid[c] = grid[c].interpolate(method='cubicspline', limit=12)
+            except Exception:
+                grid[c] = grid[c].interpolate(method='linear', limit=12)
+    es_nan = grid.isna().any(axis=1).to_numpy()
+    corte = es_nan & (gap_lengths(es_nan) >= 672)
+    return grid.index, nan0, es_nan & ~corte, corte
+
+
+def pasos_hasta_siguiente(mask):
+    """Para cada posición, pasos hasta la siguiente posición con mask True (0 si ella misma lo es;
+    un número grande si no hay ninguna después)."""
+    mask = np.asarray(mask, bool)
+    n = len(mask)
+    nxt = np.full(n, n * 10, dtype=np.int64)
+    pos = np.where(mask)[0]
+    if len(pos):
+        j = np.searchsorted(pos, np.arange(n))
+        ok = j < len(pos)
+        nxt[ok] = pos[j[ok]] - np.arange(n)[ok]
+    return nxt

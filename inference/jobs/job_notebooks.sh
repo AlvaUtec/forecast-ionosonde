@@ -24,6 +24,9 @@ cd /home/alvamau/forecast/ionosonde_coverage
 
 RES=inference/${NB_RES_DIR:-results_${NB_VER}}
 mkdir -p $RES
+# causalidad: el notebook 10 lee inference/results/causality_v3 (NB_CAUSALITY para otra versión).
+# La copia de results_v3/causality (v1, serie cruda) queda solo para reproducir v3: no citar.
+export NB_CAUSALITY=${NB_CAUSALITY:-/home/alvamau/forecast/ionosonde_coverage/inference/results/causality_v3}
 # datos independientes del modelo: se reutilizan los de v3
 [ -d inference/results_v3/causality ] && cp -rn inference/results_v3/causality $RES/
 [ -d inference/results_v3/baselines ] && cp -rn inference/results_v3/baselines $RES/

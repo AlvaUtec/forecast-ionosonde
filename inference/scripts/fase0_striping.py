@@ -48,6 +48,8 @@ args = p.parse_args()
 OUT = os.path.join(L.BASE_DIR, 'inference', 'results_v4', 'fase0', 'striping')
 os.makedirs(OUT, exist_ok=True)
 SUF = f'_{args.target}' + ('_v5' if args.mask_dir else '')   # dos jobs (alturas y foF2) no se pisan
+if args.horizon != 24:
+    SUF += f'_H{args.horizon}'   # modelo de comparación a 24 h (H = 96)
 G = L.load_gfz()
 H = args.horizon
 S0, S1 = pd.Timestamp(args.stripe_start), pd.Timestamp(args.stripe_end)
