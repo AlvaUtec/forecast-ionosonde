@@ -9,8 +9,22 @@ defectos del preprocesamiento v4:
   3. Sin spline: todo hueco se rellena con forward-fill (relleno causal: solo usa el pasado) y queda marcado.
      Decisión de Orquestación del 13-nov: sin fuga por construcción.
 Además:
-  - Valores fuera de los límites físicos del notebook v4 (foF2 1–18 MHz, h'F2/hmF2 50–800 km, yF2 5–400, scaleF2 1–200)
-    pasan a faltantes (en v4 se reemplazaban con Savitzky-Golay); se cuentan.
+  - Control de calidad con fundamento (E17, `qc_ionosonde.py`), en este orden; lo que no pasa queda como faltante:
+      1. Puntaje de confianza de ARTIST (columna tras la fecha): se conserva CS >= 50 salvo 55 (Themens, Reid y
+         Elvidge 2022, URSI Radio Sci. Lett. 4, doi:10.46620/22-0001; mismo filtro que LIFT, Alford-Lago et al. 2025)
+         y CS = 999 (escalado editado a mano). Se aplica a la fila: todas las variables salen del mismo ionograma.
+      2. Letra descriptiva URSI D/E (valor limitado por el borde superior/inferior del barrido): no es medición.
+      3. Límites del instrumento y de la física: foF2 dentro del barrido del Digisonde, 1–30 MHz (barrido estándar
+         desde 1 MHz; Pezzopane et al. 2011, doi:10.1029/2011JA016593; INPE: 1–30 MHz). SIN techo de 18 MHz: en la
+         cresta de la anomalía ecuatorial con máximo solar la mediana mensual de foF2 llega a ~17.5 MHz (Chuo 2014,
+         doi:10.1155/2014/397402, Fig. 2c) y en ASCE los > 18 MHz son de 18–23 LT, 2000–2002, continuos y con CS bueno.
+         Alturas (h'F2, hmF2) >= 110 km: por debajo es región E (IRI fija hmE en 110 km). yF2 y scaleF2 > 0.
+      4. Filtro estadístico causal de Pignalberi et al. (2018, Earth Planets Space 70:180, doi:10.1186/s40623-018-0952-z):
+         un valor es fiable si está a menos de 5 desviaciones de la media de la misma hora UT en los 15 días previos;
+         si hay <= 5 datos o la desviación es menor que un piso, se usa el piso (0.5 MHz para foF2, como en el
+         artículo; por analogía, ~10 % de la mediana para las demás: 25 km alturas, 10 km yF2, 5 km scaleF2).
+         Sin datos previos no se puede evaluar y se conserva.
+      El conteo de lo que quita cada paso va a filtros.csv.
   - Corte: la serie se parte donde NINGUNO de los tres targets (foF2, hmF2, h'F2) tiene medición durante más de
     --cut_steps pasos (24 = 6 h, política de E13). Dentro de un chunk, un target puede tener huecos más largos
     mientras los otros miden: la columna seg_{T} da el tramo continuo de cada target (−1 en sus huecos > 6 h), para
@@ -19,7 +33,8 @@ Además:
     3 hueco > cut_steps (variable sin medir mientras otra sí), 4 sin medición previa en el chunk (mediana de la
     estación en <= 2022; sin pasado del que copiar). Todo relleno es forward-fill salvo el 4.
     is_missing (legado, compatible con train_tft_v4.py) = 1 si alguna de las 5 variables está rellenada.
-  - Chunks de al menos --min_chunk pasos (384 = 4 días: contexto 288 + horizonte 96 del modelo de 24 h).
+  - Chunks de al menos --min_chunk pasos (312 = contexto 288 + horizonte 24). apto_24h marca los de >= 384 pasos
+    (+ horizonte 96); subconjunto_24h.csv compara su composición por estación, tercil de F10.7P y estación del año.
   - Estáticas Latitude, Longitude, QD_Lat (las del notebook v4), hour, dayofyear, time_idx, Station_ID, Chunk_ID,
     y cosSZA (coseno del ángulo cenital solar, NOAA; covariable futura conocida).
 
@@ -56,7 +71,9 @@ META = {  # (Latitude, Longitude, QD_Lat), copiado de Preprocesamiento.ipynb
     'GUAM': (13.6, 144.9, 6.0), 'ASCE': (-8.0, -14.4, -19.6), 'CACH': (-22.7, -45.0, -20.6), 'LEAR': (-21.8, 114.1, -31.7),
     'NICO': (35.0, 33.2, 29.6), 'BOA_': (2.8, -60.7, 8.9), 'LUAL': (21.4, -158.1, 21.1), 'KWAJ': (9.0, 167.2, 3.7),
     'MOSC': (55.5, 37.3, 51.8)}
-LIM = {'foF2': (1.0, 18.0), 'hF2': (50.0, 800.0), 'hmF2': (50.0, 800.0), 'yF2': (5.0, 400.0), 'scaleF2': (1.0, 200.0)}
+LIM = {'foF2': (1.0, 30.0), 'hF2': (110.0, np.inf), 'hmF2': (110.0, np.inf), 'yF2': (0.0, np.inf), 'scaleF2': (0.0, np.inf)}
+PISO = {'foF2': 0.5, 'hF2': 25.0, 'hmF2': 25.0, 'yF2': 10.0, 'scaleF2': 5.0}
+QDCOL = {'foF2': 'NN', 'hF2': 'NN2', 'hmF2': 'NN4', 'yF2': 'NN5', 'scaleF2': 'NN7'}
 
 p = argparse.ArgumentParser()
 p.add_argument('--stations', nargs='*', default=None)
@@ -67,7 +84,8 @@ p.add_argument('--mask_dir', default='TFT_Masks_v5', help='máscaras de E14 para
 p.add_argument('--tol_min', type=float, default=7.5)
 p.add_argument('--short_steps', type=int, default=12)
 p.add_argument('--cut_steps', type=int, default=24)
-p.add_argument('--min_chunk', type=int, default=384)
+p.add_argument('--min_chunk', type=int, default=312)
+p.add_argument('--min_chunk_24h', type=int, default=384)
 p.add_argument('--start', default='2000-01-01')
 p.add_argument('--end', default='2025-12-31 23:45', help='GFZ llega a abr-2026; el test termina en 2025')
 p.add_argument('--no_write', action='store_true')
@@ -125,19 +143,76 @@ def runs(mask):
     return list(zip(np.where(d == 1)[0], np.where(d == -1)[0]))
 
 
-R_ch, R_st, R_cmp = [], [], []
+def cargar_crudo(st):
+    """outputs/{EST}_data.txt con CS y letras QD. Igual que fase0_lib.load_raw_txt ('---' y '0' → NaN, por variable,
+    duplicados: el primero) más 'CS' y el carácter descriptivo de la letra QD de cada variable."""
+    path = os.path.join(L.BASE_DIR, 'outputs', f'{st}_data.txt')
+    if not os.path.exists(path):
+        return None
+    r = pd.read_csv(path, sep=r'\s+', header=None, names=L.RAW_COLS, dtype=str)
+    out = pd.DataFrame(index=pd.DatetimeIndex(pd.to_datetime(r['DATE']).dt.tz_localize(None)).astype('datetime64[ns]'))
+    out['CS'] = pd.to_numeric(r['Unknown'], errors='coerce').to_numpy()
+    for v in L.IONO:
+        x = r[v].to_numpy()
+        bad = (x == '---') | (x == '0') | pd.isna(x)
+        y = pd.to_numeric(pd.Series(x), errors='coerce').to_numpy(dtype=float)
+        y[bad] = np.nan
+        out[v] = y
+        out[f'qd_{v}'] = r[QDCOL[v]].astype(str).str[1:2].to_numpy()
+    out = out[~out.index.duplicated(keep='first')]
+    return out.sort_index()
+
+
+def filtro_pignalberi(x, idx, piso, dias=15, k=5.0):
+    """True donde el valor es fiable según Pignalberi et al. (2018): |x − media| <= k·max(sd, piso), con media y sd
+    de la misma hora UT en los `dias` días PREVIOS (sin el día actual); sd = piso si hay <= 5 datos. Sin datos previos
+    no se evalúa (True). Causal."""
+    ok = np.isfinite(x)
+    d = pd.DatetimeIndex(idx).normalize()
+    day0 = d.min()
+    di = ((d - day0) // pd.Timedelta(days=1)).to_numpy()
+    hr = pd.DatetimeIndex(idx).hour.to_numpy()
+    nd = int(di.max()) + 1
+    S = np.zeros((nd + 1, 24)); SS = np.zeros((nd + 1, 24)); N = np.zeros((nd + 1, 24))
+    np.add.at(S, (di[ok] + 1, hr[ok]), x[ok]); np.add.at(SS, (di[ok] + 1, hr[ok]), x[ok] ** 2)
+    np.add.at(N, (di[ok] + 1, hr[ok]), 1)
+    cS, cSS, cN = S.cumsum(0), SS.cumsum(0), N.cumsum(0)           # fila j = acumulado de los días < j
+    lo = np.maximum(di - dias, 0)
+    n = cN[di, hr] - cN[lo, hr]
+    m = (cS[di, hr] - cS[lo, hr]) / np.maximum(n, 1)
+    var = (cSS[di, hr] - cSS[lo, hr]) / np.maximum(n, 1) - m ** 2
+    sd = np.where(n > 5, np.sqrt(np.maximum(var, 0)), piso)
+    res = np.ones(len(x), bool)
+    ev = ok & (n > 0)
+    res[ev] = np.abs(x[ev] - m[ev]) <= k * np.maximum(sd[ev], piso)
+    return res
+
+
+R_ch, R_st, R_cmp, R_f = [], [], [], []
 for st in STS:
     ts = time.time()
-    raw = L.load_raw_txt(st)
+    raw = cargar_crudo(st)
     if raw is None:
         print(f'[SKIP] {st}: sin outputs/{st}_data.txt'); continue
     raw = raw[(raw.index >= T0 - pd.Timedelta(hours=1)) & (raw.index <= T1 + pd.Timedelta(hours=1))]
+    cs_ok = ((raw['CS'] >= 50) & (raw['CS'] != 55) & (raw['CS'] <= 100)) | (raw['CS'] == 999)
     fuera_lim = {}
     for v in L.IONO:
+        x = raw[v].to_numpy(float).copy()
+        n0 = int(np.isfinite(x).sum())
+        f1 = np.isfinite(x) & ~cs_ok.to_numpy(); x[f1] = np.nan
+        f2 = np.isfinite(x) & np.isin(raw[f'qd_{v}'].to_numpy(), ['D', 'E']); x[f2] = np.nan
         lo, hi = LIM[v]
-        bad = raw[v].notna() & ((raw[v] < lo) | (raw[v] > hi))
-        fuera_lim[v] = int(bad.sum())
-        raw.loc[bad, v] = np.nan
+        f3 = np.isfinite(x) & ((x < lo) | (x > hi) | ((x <= lo) & (lo == 0.0))); x[f3] = np.nan
+        f4 = np.isfinite(x) & ~filtro_pignalberi(x, raw.index, PISO[v]); x[f4] = np.nan
+        raw[v] = x
+        fuera_lim[v] = int(f1.sum() + f2.sum() + f3.sum() + f4.sum())
+        R_f.append(dict(station=st, variable=v, n_crudo=n0, quita_cs=int(f1.sum()), quita_qd=int(f2.sum()),
+                        quita_limites=int(f3.sum()), quita_pignalberi=int(f4.sum()), n_final=int(np.isfinite(x).sum()),
+                        pct_quitado=round(100 * fuera_lim[v] / max(n0, 1), 2),
+                        **({'foF2_gt18_final': int((x > 18).sum()), 'foF2_gt20_final': int((x > 20).sum()),
+                            'foF2_max_final': float(np.nanmax(x)) if np.isfinite(x).any() else np.nan}
+                           if v == 'foF2' else {})))
     gidx = pd.date_range(max(raw.index.min().ceil('15min'), T0), min(raw.index.max().floor('15min'), T1), freq='15min')
     val = {v: alinear(raw[v], gidx) for v in L.IONO}
     obs = {v: np.isfinite(val[v]) for v in L.IONO}
@@ -212,6 +287,7 @@ for st in STS:
             df.to_parquet(os.path.join(OUT, st, name + '.parquet'), engine='pyarrow', compression='snappy')
             h.to_parquet(os.path.join(HOUT, st, name + '.parquet'), engine='pyarrow', compression='snappy')
         row = dict(station=st, chunk=name, inicio=idx[0], fin=idx[-1], pasos=n, dias=round(n / 96, 1),
+                   apto_24h=bool(n >= args.min_chunk_24h),
                    **{f'obs_{v}_pct': round(100 * obs[v][a2:b2].mean(), 2) for v in L.IONO})
         for T in L.TARGETS:
             seg = df[f'seg_{T}'].to_numpy()
@@ -252,7 +328,39 @@ for st in STS:
     print(f'{st}: {k_out} chunks, {pasos_out:,} pasos, {R_st[-1]["anios"]} años, '
           f'obs hmF2 {obs_tot["hmF2"]:,} ({time.time() - ts:.0f}s)', flush=True)
 
-C, S, K = pd.DataFrame(R_ch), pd.DataFrame(R_st), pd.DataFrame(R_cmp)
+C, S, K, FL = pd.DataFrame(R_ch), pd.DataFrame(R_st), pd.DataFrame(R_cmp), pd.DataFrame(R_f)
+FL.to_csv(os.path.join(ROUT, 'filtros.csv'), index=False)
+# representatividad del subconjunto del modelo de 24 h: fracción de pasos en chunks aptos por estación, tercil de
+# actividad (F10.7P de 80 y 122 sfu, los del striping) y estación del año
+REP = []
+if len(C):
+    f107 = DAILY_PREV['F107P_prev']
+    for _, r in C.iterrows():
+        dd = pd.date_range(r.inicio, r.fin, freq='15min')
+        f = f107.reindex(dd.normalize()).to_numpy()
+        act = np.where(f < 80, 'baja', np.where(f < 122, 'moderada', 'alta'))
+        mes = dd.month.to_numpy()
+        sea = np.where(np.isin(mes, [12, 1, 2]), 'DEF', np.where(np.isin(mes, [3, 4, 5]), 'MAM',
+                       np.where(np.isin(mes, [6, 7, 8]), 'JJA', 'SON')))
+        g = pd.DataFrame({'actividad': act, 'temporada': sea}).value_counts().reset_index(name='pasos')
+        g['station'] = r.station; g['apto_24h'] = r.apto_24h
+        REP.append(g)
+    RP = pd.concat(REP).groupby(['station', 'actividad', 'temporada', 'apto_24h'])['pasos'].sum().unstack(fill_value=0)
+    RP = RP.reindex(columns=[False, True], fill_value=0)
+    RP.columns = ['no_apto', 'apto']
+    RP = RP.reset_index()
+    RP['pct_en_24h'] = (100 * RP['apto'] / (RP['apto'] + RP['no_apto'])).round(1)
+    RP.to_csv(os.path.join(ROUT, 'subconjunto_24h.csv'), index=False)
+    tot = 100 * C.loc[C.apto_24h, 'pasos'].sum() / C.pasos.sum()
+    por_act = RP.groupby('actividad')[['apto', 'no_apto']].sum()
+    por_tem = RP.groupby('temporada')[['apto', 'no_apto']].sum()
+    por_st = RP.groupby('station')[['apto', 'no_apto']].sum()
+    pct = lambda d: (100 * d.apto / (d.apto + d.no_apto)).round(1).to_dict()
+    REP_MD = [f'Pasos en chunks aptos para 24 h: {tot:.1f} % del total.\n',
+              f'Por actividad: {pct(por_act)}\n', f'Por temporada: {pct(por_tem)}\n',
+              f'Por estación: {pct(por_st)}\n']
+else:
+    REP_MD = []
 C.to_csv(os.path.join(ROUT, 'chunks.csv'), index=False)
 S.to_csv(os.path.join(ROUT, 'estaciones.csv'), index=False)
 K.to_csv(os.path.join(ROUT, 'comparacion_mascara_v5.csv'), index=False)
@@ -265,10 +373,12 @@ md = ['# preprocess_v5: chunks regenerados\n',
                                           'ventanas_288_24_hmF2', 'ventanas_288_24_hF2', 'segundos']]) + '\n',
       '## Códigos de relleno de los targets (1: <= 3 h, 2: 3–6 h, 3: > 6 h con otro target midiendo, 4: sin pasado)\n',
       L.tabla_md(S[['station'] + [f'fill_{v}_{c}' for v in L.TARGETS for c in range(1, 5)]]) + '\n',
-      '## Valores fuera de límites físicos convertidos en faltantes\n',
-      L.tabla_md(S[['station'] + [f'fuera_lim_{v}' for v in L.IONO]]) + '\n',
+      '## Control de calidad (lo que quita cada filtro, en orden: CS, letra D/E, límites, Pignalberi)\n',
+      L.tabla_md(FL) + '\n',
+      '## Subconjunto del modelo de 24 h (chunks >= %d pasos): ¿representativo?\n' % args.min_chunk_24h] + REP_MD + [
       '## Concordancia de lo observado con TFT_Masks_v5 (E14), en el índice de los chunks viejos\n',
-      'Debe ser ~100 %; `solo_mascara_v5` debería explicarse por los valores fuera de límites, que E14 no quitaba.\n',
+      'Con el control de calidad nuevo ya no debe ser 100 %: `solo_mascara_v5` son valores que E14 tenía y los filtros quitan '
+      '(debe ser <= `fuera_de_limites_quitados`); `solo_v5_nuevo` debe seguir en 0.\n',
       (L.tabla_md(K) if len(K) else '(sin máscaras)') + '\n',
       f'Faltantes de la serie Helio maestra antes del relleno causal: {HELIO_NAN}.\n',
       f'Tiempo total: {time.time() - t0:.0f} s.\n']
