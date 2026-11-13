@@ -1,6 +1,6 @@
 # Datos v5 para la Fase 2: preprocesamiento, control de calidad y diccionario
 
-Última actualización: 2026-11-13. Script: `inference/scripts/preprocess_v5.py`.
+Última actualización: 2026-11-13 (cierre del QC). Script: `inference/scripts/preprocess_v5.py`.
 Resultados: `inference/results_v5/preprocess/` y `inference/results_v5/qc/`.
 Cifras y discusión: `claude/experimentos.md`, E14 a E17, en el proyecto MIT.
 
@@ -21,22 +21,41 @@ La reconstrucción del preprocesamiento v4 desde los `.txt` crudos coincide al 1
 | Puntaje de confianza de ARTIST (columna tras la fecha) **nunca usado** | Entre 4 y 19 % de los foF2 por estación con autoescalado no fiable | Filtro de CS (sección 2) |
 | Partición por fecha en `train_tft_v4.py` | Los chunks de 2023 se perdían en un `except`; JICA quedaba con 0 ventanas de validación | Striping de 81 días (`fase0_striping.py`); va en `train_tft_v5.py` |
 
-## 2. Control de calidad (en este orden; lo que no pasa queda como faltante)
+## 2. Control de calidad (`inference/scripts/qc_v5.py`; en este orden, lo que no pasa queda como faltante)
 
 | Paso | Regla | Fuente |
 |---|---|---|
-| 1. Puntaje de confianza (CS) | Se conserva CS ≥ 50 salvo 55, más CS = 999 (probablemente escalado editado a mano). Se aplica a la fila: todas las variables salen del mismo ionograma | Themens, Reid y Elvidge (2022), *URSI Radio Sci. Lett.* 4, doi:10.46620/22-0001: con CS ≥ 50 salvo 55, el foF2 autoescalado es fiable. LIFT (Alford-Lago et al. 2025, arXiv:2502.15093) usa el mismo filtro para foF2 y hmF2 |
-| 2. Letra descriptiva URSI D/E | Se quita: el valor está limitado por el borde superior o inferior del barrido y no es una medición | Letras URSI (UKSSDC, https://www.ukssdc.ac.uk/wdcc1/ionosondes/letters.html) |
-| 3. Límites | foF2 entre 1 y 30 MHz (rango de barrido del Digisonde); h'F2 y hmF2 ≥ 110 km (por debajo es región E; IRI fija hmE en 110 km); yF2 y scaleF2 > 0. **Sin techo de 18 MHz** | Barridos desde 1 MHz en los Digisondes de GIRO (Pezzopane et al. 2011, JGR, doi:10.1029/2011JA016593); 1–30 MHz (INPE). Mediana mensual de foF2 de ~17.5 MHz en la cresta norte de la anomalía con máximo solar (Chuo 2014, doi:10.1155/2014/397402, Fig. 2c) |
-| 4. Filtro estadístico causal | Un valor es fiable si está a no más de 5 σ de la media de la misma hora UT en los 15 días previos. Con 5 datos o menos, o con σ menor que un piso, se usa el piso: 0.5 MHz en foF2 (del artículo); 25 km en alturas, 10 km en yF2 y 5 km en scaleF2 (≈ 10 % de la mediana, criterio por analogía). Sin datos previos no se evalúa | Pignalberi et al. (2018), *Earth Planets Space* 70:180, doi:10.1186/s40623-018-0952-z |
+| 1. Puntaje de confianza (CS) | Se conserva CS ≥ 50 salvo 55, más CS = 999 (probablemente escalado editado a mano). Se aplica a la fila: todas las variables salen del mismo ionograma | Themens, Reid y Elvidge (2022), *URSI Radio Sci. Lett.* 4, doi:10.46620/22-0001: con CS ≥ 50 salvo 55, el foF2 autoescalado es fiable. LIFT (Alford-Lago et al. 2025, arXiv:2502.15093) usa el mismo filtro y no declara límites físicos |
+| 2. Borde del barrido | Letra descriptiva URSI D o E (medición limitada por el borde superior o inferior del barrido: es una cota, no un valor) → faltante. Para foF2, además, valores < 1 MHz, donde empieza el barrido. **Sin techo físico para foF2**: por debajo del borde se confía en el CS y en el filtro de picos, como LIFT | Letras URSI (UKSSDC). Barridos de los Digisonde de GIRO desde 1 MHz (Pezzopane et al. 2011, JGR, doi:10.1029/2011JA016593) |
+| 3. Bajo la región E | h'F2 y hmF2 < 105 km → faltante. La altura virtual nunca es menor que la real, y la traza F2 se refleja por encima del pico E, observado entre 105 y 120 km. yF2 y scaleF2 ≤ 0 → faltante | Emmons et al. (2026), *Ann. Geophys.* 44, 17–34, doi:10.5194/angeo-44-17-2026, citando a Titheridge (2000) |
+| 4. Filtro estadístico causal | Un valor es fiable si está a no más de 5 σ de la media de la misma hora UT en los 15 días previos. Con 5 datos o menos, o con σ menor que un piso, se usa el piso: 0.5 MHz en foF2 (del artículo); 25 km en alturas, 10 km en yF2 y 5 km en scaleF2 (≈ 10 % de la mediana, criterio). Sin datos previos no se evalúa | Pignalberi et al. (2018), *Earth Planets Space* 70:180, doi:10.1186/s40623-018-0952-z |
 
-Lo que quitó cada paso (`filtros.csv`):
-- El CS quita casi todo: 4–19 % de los foF2 por estación (JEJU 18.6 %; MILL, BOA_ y LUAL ~12 %; GRAH 4.6 %; MOSC 0.2 %).
-- Pignalberi quita 0.1–0.5 %.
-- Los límites quitan casi solo h'F2 por debajo de 110 km.
-- Las letras D/E no quitan casi nada.
+Lo que quita cada paso, sumando las 21 estaciones (`filtros.csv`):
 
-**foF2 > 18 MHz es física** (`results_v5/qc/extremos_foF2.csv`). En ASCE, la cresta sur de la anomalía, aparece entre las 18 y las 23 LT (el realce vespertino de la anomalía), en 2000–2002 (máximo solar, F10.7 ≈ 200), continuo con sus vecinos, y el 92 % tiene CS aceptable. Tras el QC quedan 1 024 valores de ASCE sobre 18 MHz, 183 de ellos sobre 20 MHz (máximo 24.4 MHz); los de 28–29 MHz tenían CS de 0 a 33 y salieron. En BOA_, LUAL y CACH el máximo queda justo bajo 20.0 MHz: probable techo del barrido de 1–20 MHz, con valores truncados.
+| Variable | Crudo | CS | Borde del barrido | Bajo la región E | Pignalberi | Final |
+|---|---|---|---|---|---|---|
+| foF2 | 13 739 783 | 1 141 799 (8.3 %) | 81 | — | 25 646 (0.19 %) | 12 572 257 |
+| h'F2 | 13 739 547 | 1 141 389 (8.3 %) | 0 | 8 594 (0.06 %) | 53 536 (0.39 %) | 12 536 028 |
+| hmF2 | 13 152 487 | 596 526 (4.5 %) | 1 | 9 | 26 126 (0.20 %) | 12 529 825 |
+| yF2 | 13 149 343 | 595 416 | 1 | 18 | 29 437 | 12 524 471 |
+| scaleF2 | 12 760 703 | 594 290 | 0 | 0 | 31 629 | 12 134 784 |
+
+Por estación, el CS quita entre 4 y 19 % de los foF2 (JEJU 18.6 %; MILL, BOA_ y LUAL ~12 %; GRAH 4.6 %; MOSC 0.2 %). El borde del barrido quita 81 foF2: 65 en JICA, 15 en MILL (los < 1 MHz) y 1 en PRUH. El límite de la región E quita casi solo h'F2, entre 15 (MOSC) y 1 422 (KWAJ) por estación.
+
+**Sensibilidad de los pisos de criterio** (`results_v5/qc/sensibilidad_pisos.csv`). Con los pisos a la mitad o al doble, las observaciones que sobreviven todo el QC cambian:
+- como máximo 0.27 % por variable en el total de la red (h'F2 −0.25 % / +0.27 %; hmF2 −0.18 % / +0.17 %);
+- como máximo 0.49 % en un target de una estación (h'F2 de MADI con la mitad del piso);
+- como máximo 0.66 % en una covariable de una estación (scaleF2 de PORT).
+
+Escalar también el piso de foF2, que sí tiene fuente, la cambia ±0.17 %. Lo que quita el propio filtro de Pignalberi varía mucho en términos relativos (hmF2: 4.6 mil con el doble, 26 mil con el base, 48 mil con la mitad), pero sobre ~12.5 M observaciones el efecto es menor que 0.3 %. **Los pisos son de criterio, pero el resultado es insensible a ellos.**
+
+**foF2 > 18 MHz es física** (`results_v5/qc/extremos_foF2.csv`). De los 1 029 valores de ASCE (cresta sur de la anomalía) con CS aceptable:
+- 1 015 son continuos con sus vecinos;
+- los 1 029 tienen F10.7 ≥ 122;
+- 997 cumplen las tres cosas: continuos, con F10.7 alto y entre 18 y 24 LT;
+- solo 3 son de día (8–18 LT); se concentran en marzo y abril de 2000–2002 (equinoccio con máximo solar).
+
+En BOA_ y CACH el patrón es el mismo; en LUAL son de día (17 LT), en octubre y noviembre de 2025. Tras el QC quedan en ASCE 1 024 valores sobre 18 MHz, 183 de ellos sobre 20 MHz (máximo 24.4 MHz); los de 28–29 MHz tenían CS de 0 a 33 y salieron. En BOA_, LUAL y CACH el máximo queda justo bajo 20.0 MHz: probable techo del barrido de 1–20 MHz. No se encontró una fuente verificada para el máximo vespertino en la cresta; la conclusión se apoya en los datos.
 
 ## 3. Alineación, relleno y cortes
 
@@ -73,7 +92,7 @@ Lo que quitó cada paso (`filtros.csv`):
 
 Los forzantes salen de una serie maestra continua 2000–2025 con relleno causal. Faltantes antes del relleno: 18 días de F10.7obs, 2 días al inicio de F10.7P y algunos pasos aislados de Kp, Dst y SN.
 
-## 5. Resultado (13-nov, commit ee37fcc, 193 s)
+## 5. Resultado (13-nov; E17 en el commit ee37fcc, versión final con el cierre del QC en b7d3370)
 
 - 2 971 chunks (mediana 1 471 pasos), 293 años-estación, 8.37 M observaciones de hmF2 dentro de los chunks (v4: 7.41 M).
 - La red de zero-shot gana mucho: MOSC pasa de 0.2 a 12.7 años; LEAR +57 %, ASCE +53 %, PORT +50 %, CACH +45 %, CHIL +32 %, EGLI +31 %.
@@ -82,9 +101,12 @@ Los forzantes salen de una serie maestra continua 2000–2025 con relleno causal
 - **Subconjunto de 24 h representativo:** el 99.3 % de los pasos está en chunks aptos. Por actividad 99.0–99.6 %, por temporada 98.9–99.5 %, por estación 97.1–99.9 %; el peor caso es JICA en actividad baja, con 96.3 % (`subconjunto_24h.csv`).
 - Verificación contra la máscara de E14: no aparece ninguna observación que E14 no tuviera, y todas las que faltan las explican los filtros (`comparacion_mascara_v5.csv`).
 
+Cambio del cierre del QC respecto de E17 (`delta_vs_anterior.csv`): los mismos 2 971 chunks y los mismos pasos. Hay +732 observaciones de h'F2 y +17 de hmF2 (el límite baja de 110 a 105 km), +343 ventanas de hmF2 en EGLI y +48 de h'F2 en MILL. foF2 no cambia: el tope de 30 MHz que se quitó no afectaba a ningún valor.
+
 ## 6. Pendientes y advertencias
 
 - 183 valores de foF2 entre 20 y 24.4 MHz en ASCE pasaron todos los filtros. Son plausibles pero extremos; ASCE solo se usa en zero-shot.
-- Los pisos del filtro de Pignalberi fuera de foF2 y el límite de 110 km son criterio por analogía, no tienen fuente directa.
+- Los pisos del filtro de Pignalberi fuera de foF2 son de criterio; el efecto está medido arriba (< 0.3 % en la red).
 - El servicio `lgdc.uml.edu/common/DIDBGetValues` que usa `fetch_coverage.py` responde 404 desde el 13-nov.
 - Dst es provisional en todo el periodo de prueba (definitivo hasta 2020).
+- **El preprocesamiento queda congelado** a partir de este punto (commit b7d3370). Cambiarlo obligaría a reentrenar.
