@@ -17,6 +17,8 @@ Salidas en inference/results_v4/fuga_interpolacion/:
   por_clase.csv      MAE por target, modelo, grupo, horizonte y clase de origen; también la persistencia (último
                      valor del contexto), que con origen spline también recibe la información futura
   contraste.csv      MAE(spline) − MAE(obs_tras_hueco) a 15 min y en las 24 horas, con IC 95 % por bootstrap de días
+  (cada tabla trae los dos grupos y cada estación por separado: el agrupado mezcla el peso de GRAH, con 45 % de
+   orígenes spline en 2024–2025)
   inflacion.csv      MAE "como se reportó en v4" (verdad con is_missing = 0, todos los orígenes) frente a MAE limpio
                      (verdad observada y origen no spline), y la parte de cada efecto
   resumen.md
@@ -125,7 +127,7 @@ for tgt in args.targets:
             continue
         W = pd.concat(parts, ignore_index=True)
         W['sub'] = np.where(W.cls != 'spline', W.cls, np.where(W.d_next <= W.h, 'spline_d<=h', 'spline_d>h'))
-        for g, sts in GROUPS.items():
+        for g, sts in list(GROUPS.items()) + [(x, [x]) for x in L.ST5]:   # grupos y cada estación sola
             G_ = W[W.station.isin(sts)]
             E = G_[G_.verdad_obs]
             # por clase y horizonte
