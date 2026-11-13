@@ -1,0 +1,11 @@
+version,target,pares,Granger F paramétrico p<0.05,TE surrogates p<0.05,Granger surrogates p<0.05,Granger surrogates q<0.05 (BH),TE q<0.05 (BH),Toda-Yamamoto p<0.05,Toda-Yamamoto q<0.05 (BH)
+causality,hmF2,30,27,24,,,,,
+causality,hF2,30,26,25,,,,,
+causality_v2,hmF2,30,27,26,,,,,
+causality_v2,hF2,30,30,29,,,,,
+causality_v3,hmF2,30,26,25,22.0,21.0,25.0,,
+causality_v3,hF2,30,27,28,25.0,25.0,28.0,,
+causality_v3,foF2,30,28,28,27.0,27.0,28.0,,
+causality_v3_raw,hmF2,30,30,26,28.0,28.0,26.0,26.0,26.0
+causality_v3_raw,hF2,30,27,27,26.0,26.0,27.0,26.0,26.0
+causality_v3_raw,foF2,30,29,25,26.0,26.0,25.0,26.0,26.0

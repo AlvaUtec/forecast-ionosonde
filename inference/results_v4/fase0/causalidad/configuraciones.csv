@@ -1,0 +1,11 @@
+version,target,carpeta,periodo,mask_missing,anomalia,n_surrogates,granger_surrogates,toda_yamamoto,f107_driver,generado
+causality,hmF2,inference/results/causality/hmF2,test,False,none,200,0,False,F10.7obs,2026-09-19 23:53:24.834266
+causality,hF2,inference/results/causality/hF2,test,False,none,200,0,False,F10.7obs,2026-09-19 13:09:48.773415
+causality_v2,hmF2,inference/results/causality_v2/hmF2,test,True,monthhour,200,0,False,F10.7obs,2026-10-31 09:27:05.219247
+causality_v2,hF2,inference/results/causality_v2/hF2,test,True,monthhour,200,0,False,F10.7obs,2026-10-31 09:28:39.284846
+causality_v3,hmF2,inference/results/causality_v3/hmF2,test,True,full,999,999,False,F10.7obs - media 81 d previa,2026-11-12 10:02:50.773217
+causality_v3,hF2,inference/results/causality_v3/hF2,test,True,full,999,999,False,F10.7obs - media 81 d previa,2026-11-12 10:04:49.131553
+causality_v3,foF2,inference/results/causality_v3/foF2,test,True,full,999,999,False,F10.7obs - media 81 d previa,2026-11-12 10:01:16.722405
+causality_v3_raw,hmF2,inference/results/causality_v3_raw/hmF2,test,True,none,999,999,True,F10.7obs,2026-11-12 10:04:14.665569
+causality_v3_raw,hF2,inference/results/causality_v3_raw/hF2,test,True,none,999,999,True,F10.7obs,2026-11-12 10:01:12.804765
+causality_v3_raw,foF2,inference/results/causality_v3_raw/foF2,test,True,none,999,999,True,F10.7obs,2026-11-12 10:02:23.209633
