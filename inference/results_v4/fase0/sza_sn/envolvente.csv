@@ -1,0 +1,6 @@
+station,pct_dias_sza_mediodia_dentro,latitud,latitud_dentro_de_rango,qd_dentro_de_rango
+MILL,100.0,42.6,True,True
+JICA,100.0,-12.0,True,True
+GRAH,100.0,-33.3,True,True
+PRUH,39.2,50.0,False,True
+EGLI,62.5,30.5,True,True

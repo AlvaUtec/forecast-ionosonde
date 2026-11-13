@@ -1,0 +1,46 @@
+target,conjunto,station,tipo,r2_2024_2025,mae
+foF2,A,MILL,entrenamiento,0.31,1.665
+foF2,A,JICA,entrenamiento,0.391,1.851
+foF2,A,GRAH,entrenamiento,0.108,2.449
+foF2,A,PRUH,fuera de estación,0.093,8.447
+foF2,A,EGLI,fuera de estación,0.307,2.385
+foF2,B,MILL,entrenamiento,0.336,1.71
+foF2,B,JICA,entrenamiento,0.559,2.05
+foF2,B,GRAH,entrenamiento,0.667,1.539
+foF2,B,PRUH,fuera de estación,0.478,1.708
+foF2,B,EGLI,fuera de estación,0.54,1.312
+foF2,C,MILL,entrenamiento,0.462,1.422
+foF2,C,JICA,entrenamiento,0.646,1.371
+foF2,C,GRAH,entrenamiento,0.615,1.554
+foF2,C,PRUH,fuera de estación,0.464,7.739
+foF2,C,EGLI,fuera de estación,0.606,2.053
+hmF2,A,MILL,entrenamiento,0.102,36.275
+hmF2,A,JICA,entrenamiento,0.261,45.071
+hmF2,A,GRAH,entrenamiento,0.367,25.196
+hmF2,A,PRUH,fuera de estación,0.315,365.564
+hmF2,A,EGLI,fuera de estación,-0.047,122.88
+hmF2,B,MILL,entrenamiento,0.153,40.948
+hmF2,B,JICA,entrenamiento,-0.063,58.971
+hmF2,B,GRAH,entrenamiento,0.361,30.44
+hmF2,B,PRUH,fuera de estación,0.208,35.795
+hmF2,B,EGLI,fuera de estación,0.173,37.94
+hmF2,C,MILL,entrenamiento,0.14,35.472
+hmF2,C,JICA,entrenamiento,0.288,43.201
+hmF2,C,GRAH,entrenamiento,0.46,23.231
+hmF2,C,PRUH,fuera de estación,0.428,377.966
+hmF2,C,EGLI,fuera de estación,0.01,127.585
+hF2,A,MILL,entrenamiento,0.112,33.833
+hF2,A,JICA,entrenamiento,0.23,33.088
+hF2,A,GRAH,entrenamiento,0.155,26.768
+hF2,A,PRUH,fuera de estación,0.097,268.013
+hF2,A,EGLI,fuera de estación,-0.012,93.645
+hF2,B,MILL,entrenamiento,0.266,27.585
+hF2,B,JICA,entrenamiento,0.132,37.744
+hF2,B,GRAH,entrenamiento,0.189,27.671
+hF2,B,PRUH,fuera de estación,0.113,34.084
+hF2,B,EGLI,fuera de estación,0.201,27.085
+hF2,C,MILL,entrenamiento,0.231,29.473
+hF2,C,JICA,entrenamiento,0.183,35.071
+hF2,C,GRAH,entrenamiento,0.246,24.561
+hF2,C,PRUH,fuera de estación,0.166,278.97
+hF2,C,EGLI,fuera de estación,0.155,97.107

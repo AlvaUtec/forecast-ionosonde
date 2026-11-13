@@ -1,0 +1,6 @@
+station,pasos_chunks,pct_en_rejilla,pct_cortados_en_reconstruccion,concordancia_is_missing,falsos_pos,falsos_neg
+MILL,822791,100.0,0.0,100.0,0,0
+JICA,686302,100.0,0.0,100.0,0,0
+GRAH,806847,100.0,0.0,100.0,0,0
+PRUH,693913,100.0,0.0,100.0,0,0
+EGLI,515381,100.0,0.0,100.0,0,0
