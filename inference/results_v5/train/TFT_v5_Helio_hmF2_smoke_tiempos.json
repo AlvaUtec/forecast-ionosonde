@@ -1,0 +1,123 @@
+{
+ "name": "TFT_v5_Helio_hmF2_smoke",
+ "target": "hmF2",
+ "variant": "helio",
+ "sza": false,
+ "context": 288,
+ "horizon": 24,
+ "cols": {
+  "target": "hmF2",
+  "past": [
+   "foF2",
+   "hF2",
+   "yF2",
+   "m_hmF2",
+   "m_foF2",
+   "m_hF2",
+   "m_yF2",
+   "Kp_prev",
+   "F107P_prev",
+   "Dst_prev",
+   "SN_prev"
+  ],
+  "future": [],
+  "static": [
+   "Latitude",
+   "Longitude",
+   "QD_Lat"
+  ]
+ },
+ "chequeos": {
+  "pesos_mal_asignados": 0,
+  "pasos_fuera_de_su_conjunto": 0,
+  "distancia_min_eval_a_train": 792.0,
+  "embargo": 792,
+  "violaciones_fuga": 0,
+  "forzantes_en_entrada": [
+   "Kp_prev",
+   "F107P_prev",
+   "Dst_prev",
+   "SN_prev"
+  ]
+ },
+ "ventanas_train": {
+  "MILL": 124416,
+  "JICA": 88317,
+  "GRAH": 75912
+ },
+ "ventanas_val": {
+  "MILL": 17101,
+  "JICA": 22931,
+  "GRAH": 26766
+ },
+ "val_subconjunto": [
+  {
+   "station": "GRAH",
+   "actividad": "alta",
+   "disponibles": 15137,
+   "elegidas": 3000
+  },
+  {
+   "station": "GRAH",
+   "actividad": "baja",
+   "disponibles": 4129,
+   "elegidas": 3000
+  },
+  {
+   "station": "GRAH",
+   "actividad": "moderada",
+   "disponibles": 7500,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "alta",
+   "disponibles": 12633,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "baja",
+   "disponibles": 6161,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "moderada",
+   "disponibles": 4136,
+   "elegidas": 3000
+  },
+  {
+   "station": "MILL",
+   "actividad": "alta",
+   "disponibles": 4165,
+   "elegidas": 3000
+  },
+  {
+   "station": "MILL",
+   "actividad": "baja",
+   "disponibles": 8667,
+   "elegidas": 3000
+  },
+  {
+   "station": "MILL",
+   "actividad": "moderada",
+   "disponibles": 4268,
+   "elegidas": 3000
+  }
+ ],
+ "series": {
+  "train": 146,
+  "val": 44,
+  "test": 51,
+  "test_futuro": 8
+ },
+ "t_carga_s": 3.4,
+ "s_por_lote_mediana": 0.26787710189819336,
+ "s_por_lote_media": 0.26796180749761644,
+ "s_validacion": 26.83229637145996,
+ "lotes_validacion": 106,
+ "lotes_por_corrida_estimados": 68134,
+ "epocas_de_4000_por_corrida": 17.0,
+ "nota": "s_por_lote incluye carga del lote; util descuenta la carga de datos escalada a todos los chunks"
+}
