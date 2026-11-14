@@ -1,0 +1,32 @@
+{
+  "target": "hmF2",
+  "period": "test",
+  "lags": [
+    1,
+    2,
+    3,
+    6,
+    12,
+    24
+  ],
+  "data_v5": true,
+  "n_surrogates": 999,
+  "drivers": [
+    "foF2",
+    "hF2",
+    "yF2",
+    "Kp_prev",
+    "F107P_prev",
+    "Dst_prev",
+    "SN_prev"
+  ],
+  "mask_missing": true,
+  "anomaly": false,
+  "anomaly_mode": "full",
+  "granger_surrogates": 999,
+  "toda_yamamoto": false,
+  "ty_p": 24,
+  "ty_dmax": 1,
+  "f107_driver": "F10.7obs - media 81 d previa",
+  "generado": "2026-11-14 03:48:05.260288"
+}
