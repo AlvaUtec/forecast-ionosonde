@@ -93,6 +93,9 @@ p.add_argument('--anomaly_mode', type=str, default=None, choices=['none', 'month
 p.add_argument('--granger_surrogates', type=int, default=None,
                help="Surrogates para el p-valor empirico de Granger (por defecto = --n_surrogates; 0 = solo parametrico)")
 p.add_argument('--toda_yamamoto', action='store_true')
+p.add_argument('--data_v5', action='store_true',
+               help="Datos v5 (TFT_Chunks_v5, solo pasos observados por variable) y los mismos drivers que el modelo v5: "
+                    "otros parametros ionosfericos + Kp_prev, F107P_prev, Dst_prev, SN_prev")
 p.add_argument('--ty_p', type=int, default=24, help="Rezagos (h) que se prueban en Toda-Yamamoto")
 p.add_argument('--ty_dmax', type=int, default=1, help="Orden maximo de integracion (rezagos extra no probados)")
 args = p.parse_args()
@@ -109,8 +112,8 @@ if args.anomaly_mode == 'full':
     GFZ = F0.load_gfz(os.path.join(args.base_dir, 'Helio', 'HelioParams_2000_now.txt'))
 
 BASE_DIR  = args.base_dir
-DATA_DIR  = os.path.join(BASE_DIR, 'TFT_Chunks_Ready')
-HELIO_DIR = os.path.join(BASE_DIR, 'TFT_Chunks_Helio')
+DATA_DIR  = os.path.join(BASE_DIR, 'TFT_Chunks_v5' if args.data_v5 else 'TFT_Chunks_Ready')
+HELIO_DIR = os.path.join(BASE_DIR, 'TFT_Chunks_v5_Helio' if args.data_v5 else 'TFT_Chunks_Helio')
 OUT_DIR   = os.path.join(BASE_DIR, 'inference', 'results', args.out_name, args.target)
 os.makedirs(OUT_DIR, exist_ok=True)
 
@@ -121,6 +124,11 @@ TEST_START = pd.Timestamp('2024-01-01')
 
 IONO = ['foF2', 'hF2', 'hmF2', 'yF2', 'scaleF2']
 DRIVERS = [c for c in IONO if c != TARGET] + ['Kp', 'F10.7obs']
+if args.data_v5:
+    import datos_v5 as DV5
+    DRIVERS = [c for c in DV5.columnas(TARGET, 'helio')['past'] if not c.startswith('m_')]
+    if args.anomaly_mode != 'full':
+        p.error('--data_v5 se usa con --anomaly_mode full')
 
 rng = np.random.default_rng(args.seed)
 rng_g = np.random.default_rng(args.seed + 7)   # aparte: no altera la secuencia de la TE de v1/v2
@@ -135,6 +143,8 @@ print("=" * 70, flush=True)
 # ── CARGA ──────────────────────────────────────────────────────────────────────
 def load_station(station):
     """Une todos los chunks de una estacion (con Kp/F10.7) y resamplea a 1 h."""
+    if args.data_v5:
+        return load_station_v5(station)
     dfs = []
     for archivo in sorted(glob.glob(os.path.join(DATA_DIR, station, '*.parquet'))):
         df = pd.read_parquet(archivo)
@@ -188,6 +198,43 @@ def load_station(station):
             num[c] = num[c] - clim
     num['_chunk'] = chk
     return num
+
+
+def load_station_v5(station):
+    """Chunks v5: cada variable ionosferica solo donde esta observada (fill == 0); drivers = entradas del modelo v5
+    (forzantes _prev, causales). Anomalia completa como en v3; F107P_prev y SN_prev sin tendencia (menos su media de
+    los 81 dias previos, alineada al dia anterior como el propio driver)."""
+    dfs = []
+    for archivo in sorted(glob.glob(os.path.join(DATA_DIR, station, '*.parquet'))):
+        df = pd.read_parquet(archivo); df.index = pd.DatetimeIndex(df.index)
+        dh = pd.read_parquet(os.path.join(HELIO_DIR, station, os.path.basename(archivo))); dh.index = pd.DatetimeIndex(dh.index)
+        sub = pd.DataFrame(index=df.index)
+        for c in [TARGET] + DRIVERS:
+            if c in IONO:
+                sub[c] = df[c].where(df[f'fill_{c}'] == 0)
+            elif c in dh:
+                sub[c] = dh[c].to_numpy()
+        sub['_chunk'] = os.path.basename(archivo)
+        dfs.append(sub)
+    if not dfs:
+        return None
+    full = pd.concat(dfs).sort_index(); full = full[~full.index.duplicated(keep='first')]
+    num = full.drop(columns=['_chunk']).resample('1h').mean()
+    chk = full['_chunk'].resample('1h').first()
+    f107p = F0.daily_to_index(GFZ['F10.7P_c'], num.index)
+    enchunk = chk.notna().to_numpy()
+    for c in [c for c in num.columns if c in IONO]:
+        y = num[c].to_numpy(float)
+        num[c] = F0.anomaly_full(y, num.index, f107p, enchunk & np.isfinite(y))[0]
+    if 'F107P_prev' in num:
+        num['F107P_prev'] = num['F107P_prev'].to_numpy(float) - F0.daily_to_index(GFZ['F10.7A_t81'].shift(1, freq='1D'), num.index)
+    if 'SN_prev' in num:
+        sn81 = GFZ['SN'].shift(1).rolling(81, min_periods=41).mean().shift(1, freq='1D')
+        num['SN_prev'] = num['SN_prev'].to_numpy(float) - F0.daily_to_index(sn81, num.index)
+    num['_chunk'] = chk
+    if args.period == 'test':
+        num = num[num.index >= TEST_START]
+    return num if num[TARGET].notna().sum() >= 500 else None
 
 
 def build_design(df, drivers, lags):
@@ -428,7 +475,7 @@ if len(R):
         if c in R:
             R[cq] = _bh(R[c])
     R.to_parquet(os.path.join(OUT_DIR, 'causalidad.parquet'), index=False)
-    json.dump(dict(target=TARGET, period=args.period, lags=LAGS,
+    json.dump(dict(target=TARGET, period=args.period, lags=LAGS, data_v5=args.data_v5,
                    n_surrogates=args.n_surrogates, drivers=DRIVERS,
                    mask_missing=args.mask_missing, anomaly=args.anomaly, anomaly_mode=args.anomaly_mode,
                    granger_surrogates=args.granger_surrogates, toda_yamamoto=args.toda_yamamoto,
