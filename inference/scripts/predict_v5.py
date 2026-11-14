@@ -232,7 +232,7 @@ HZ = (E.assign(ae=(E.TFT - E.y).abs(), se=(E.TFT - E.y) ** 2, dentro=((E.y >= E.
       .groupby(['set', 'grupo', 'h']).agg(MAE=('ae', 'mean'), RMSE=('se', lambda x: float(np.sqrt(x.mean()))),
                                           PICP80=('dentro', lambda x: 100 * x.mean()), n=('ae', 'size')).reset_index())
 HZ.to_csv(os.path.join(OUT, 'por_horizonte.csv'), index=False)
-tab = lambda d: d.round(3).to_markdown(index=False) if len(d) else '(vacío)'
+tab = lambda d: DV.tabla_md(d, 3)
 principal = M[(M.station == 'todas') & (M.actividad == 'todas') & (M.regimen == 'todos') & (M.filas == 'comunes')]
 md = [f'# Evaluación {NAME} (checkpoint {ck})\n',
       f'Contexto {L}, horizonte {H}, orígenes cada {STRIDE} pasos. Solo pasos observados. Conjuntos: {args.sets}. '

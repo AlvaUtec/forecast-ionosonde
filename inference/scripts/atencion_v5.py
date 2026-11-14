@@ -105,7 +105,7 @@ for nombre_, arr, tipo in ((names_enc, enc.mean(1), 'encoder'), (names_dec, dec.
                                  'actividad': meta.actividad, 'tipo': tipo, 'variable': v, 'importancia': arr[:, j]}))
 I = pd.concat(imp, ignore_index=True); I.to_parquet(os.path.join(OUT, 'importancia.parquet'), index=False)
 meta.to_csv(os.path.join(OUT, 'ventanas.csv'), index=False)
-tab = lambda d: d.round(4).to_markdown(index=False) if len(d) else '(vacío)'
+tab = lambda d: DV.tabla_md(d, 4)
 md = [f'# Atención y selección de variables — {NAME} (checkpoint {ck})\n',
       f'{n} ventanas ({meta.groupby("fuente").size().to_dict()}), las mismas de ablacion_v5.py. "bloques" = bloques de prueba '
       'intercalados (interpolar); "futuro" = 2024–2025 (extrapolar). La atención y los pesos de selección describen cómo '

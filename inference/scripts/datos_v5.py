@@ -193,3 +193,14 @@ def subconjunto_val(segs, G, target, n_total=27000, seed=12345):
     tabla = (W.groupby(['station', 'actividad']).size().rename('disponibles').to_frame()
              .join(S.groupby(['station', 'actividad']).size().rename('elegidas')).fillna(0).astype(int).reset_index())
     return list(zip(S.serie.to_numpy(), S.inicio.to_numpy())), tabla
+
+
+def tabla_md(d, nd=3):
+    """Tabla markdown sin depender de tabulate (no está en darts_env)."""
+    if not len(d):
+        return '(vacío)'
+    d = d.round(nd)
+    f = lambda x: '' if pd.isna(x) else (f'{x:g}' if isinstance(x, float) else str(x))
+    filas = ['| ' + ' | '.join(map(str, d.columns)) + ' |', '|' + '---|' * len(d.columns)]
+    filas += ['| ' + ' | '.join(f(x) for x in r) + ' |' for r in d.itertuples(index=False)]
+    return '\n'.join(filas)

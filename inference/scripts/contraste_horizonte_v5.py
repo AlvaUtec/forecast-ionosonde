@@ -12,8 +12,11 @@ idéntica.
 Uso: python inference/scripts/contraste_horizonte_v5.py --target hmF2
 """
 import os, math, argparse
+import sys
 import numpy as np
 import pandas as pd
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import datos_v5 as DV
 
 p = argparse.ArgumentParser()
 p.add_argument('--target', default='hmF2')
@@ -104,10 +107,10 @@ for (fu, ge), g in T[T.grupo_entrada == args.grupo].groupby(['fuente', 'grupo_es
     md.append(f'**{fu}, {ge}** ({int(a.n_ventanas)} ventanas, {int(a.n_dias)} días): el aporte de {args.grupo} pasa de '
               f'{f(a.pct_del_total)} % [{f(a.pct_lo)}, {f(a.pct_hi)}] a 6 h a {f(b.pct_del_total)} % [{f(b.pct_lo)}, '
               f'{f(b.pct_hi)}] a 24 h; diferencia {f(d.delta_pct)} puntos [{f(d.lo)}, {f(d.hi)}].\n')
-md += ['## Diferencias (puntos porcentuales del total)\n', DF.round(2).to_markdown(index=False) + '\n',
+md += ['## Diferencias (puntos porcentuales del total)\n', DV.tabla_md(DF, 2) + '\n',
        f'## {args.grupo} por plazo\n',
-       T[T.grupo_entrada == args.grupo].drop(columns='grupo_entrada').round(3).to_markdown(index=False) + '\n',
-       '## Todos los grupos (apéndice)\n', T.round(3).to_markdown(index=False) + '\n']
+       DV.tabla_md(T[T.grupo_entrada == args.grupo].drop(columns='grupo_entrada'), 3) + '\n',
+       '## Todos los grupos (apéndice)\n', DV.tabla_md(T, 3) + '\n']
 open(os.path.join(OUT, 'resumen.md'), 'w', encoding='utf-8').write('\n'.join(md))
 print('\n'.join(md[:8]))
 print(f'[DONE] {OUT}')

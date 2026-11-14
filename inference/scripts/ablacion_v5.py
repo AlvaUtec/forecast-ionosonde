@@ -241,7 +241,7 @@ SH = pd.DataFrame(rows_sh['MAE']); SH.to_csv(os.path.join(OUT, 'shapley_mae.csv'
 pd.DataFrame(rows_sh['RMSE']).to_csv(os.path.join(OUT, 'shapley_rmse.csv'), index=False)
 CO = pd.DataFrame(rows_c); CO.to_csv(os.path.join(OUT, 'coaliciones.csv'), index=False)
 PV = pd.DataFrame(rows_v); PV.to_csv(os.path.join(OUT, 'por_variable.csv'), index=False)
-tab = lambda d: d.round(4).to_markdown(index=False) if len(d) else '(vacío)'
+tab = lambda d: DV.tabla_md(d, 4)
 sel = (SH.station == 'todas') & (SH.actividad == 'todas') & (SH.horizonte == 'todos')
 md = [f'# Ablación y Shapley — {NAME} (checkpoint {ck})\n',
       '**Qué mide.** "Quitar" un grupo es barajarlo en el tiempo dentro del contexto (estáticas: las de otra estación de '
