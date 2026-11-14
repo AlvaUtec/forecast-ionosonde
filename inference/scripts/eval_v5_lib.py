@@ -52,25 +52,39 @@ def cargar_modelo(name, ckpt='bestval'):
     return m, sc_t, sc_p, ck
 
 
+H_EMP, H_CORTO = 96, 24      # contraste de horizonte: ventanas elegidas como si el horizonte fuera 96
+
+
 def ventanas(target, G, stations, n_tercil=100, n_futuro=100, min_obs=0.5, seed=2026,
-             data_dir='TFT_Chunks_v5', helio_dir='TFT_Chunks_v5_Helio', apto_24h_only=False):
-    """Lista de dicts {station, fuente, actividad, origin, w (DataFrame de contexto+horizonte), dia}."""
+             data_dir='TFT_Chunks_v5', helio_dir='TFT_Chunks_v5_Helio', apto_24h_only=False, emparejado=False):
+    """Lista de dicts {station, fuente, actividad, origin, w (DataFrame de contexto+horizonte), dia}.
+
+    emparejado=True (contraste 6 h contra 24 h): los orígenes se eligen SIEMPRE con la regla de 24 h, sea cual sea el
+    horizonte del modelo: solo chunks apto_24h, tramos de al menos L + 96 pasos, orígenes cada 96 pasos y al menos
+    min_obs observado tanto en las primeras 24 como en las 96 posiciones del horizonte. Con la misma semilla, los
+    modelos de 6 h y de 24 h reciben exactamente los mismos orígenes y contextos; cada uno se evalúa en su horizonte
+    (w se recorta a L + H del modelo). El horizonte es lo único que cambia."""
     L, H = G['context'], G['horizon']
+    Hs = H_EMP if emparejado else H
+    assert H <= Hs, 'el horizonte del modelo no puede superar al de selección'
+    Gs = dict(G, horizon=Hs)
     rng = np.random.default_rng(seed)
     out = []
     for st in stations:
-        segs = DV.segmentos_estacion(st, target, G, data_dir, helio_dir, apto_24h_only=apto_24h_only)
+        segs = DV.segmentos_estacion(st, target, Gs, data_dir, helio_dir, apto_24h_only=(apto_24h_only or emparejado))
         cand = []
         for s in segs:
             if s['split'] not in ('test', 'test_futuro'):
                 continue
-            df = s['df']; n = len(df) - L - H + 1
+            df = s['df']; n = len(df) - L - Hs + 1
             if n <= 0:
                 continue
             obs = (df[f'fill_{target}'].to_numpy() == 0).astype(np.int64)
             co = np.concatenate([[0], np.cumsum(obs)])
-            a = np.arange(0, n, H)                                         # orígenes sin solape dentro del tramo
-            frac = (co[a + L + H] - co[a + L]) / H
+            a = np.arange(0, n, Hs)                                        # orígenes sin solape dentro del tramo
+            frac = (co[a + L + Hs] - co[a + L]) / Hs
+            if emparejado:
+                frac = np.minimum(frac, (co[a + L + H_CORTO] - co[a + L]) / H_CORTO)
             f = df['F107P_prev'].to_numpy()[a + L - 1]
             act = np.where(f < DV.TERCILES_F107P[0], 'baja', np.where(f < DV.TERCILES_F107P[1], 'moderada', 'alta'))
             for k in np.where(frac >= min_obs)[0]:

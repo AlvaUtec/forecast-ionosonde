@@ -2,6 +2,10 @@
 # Atención y ablación/Shapley de un modelo v5 terminado, sobre el mismo conjunto fijo de ventanas
 # (bloques de prueba intercalados + 2024-2025). GPU.
 # Uso: sbatch -J v5anal_helio_hmF2 inference/jobs/job_v5_analisis.sh helio hmF2 [--K 20]
+# Contraste 6 h vs 24 h (mismas ventanas, chunks apto_24h):
+#   sbatch -J v5emp_helio_hmF2 inference/jobs/job_v5_analisis.sh helio hmF2 --emparejado      (solo ablación)
+#   sbatch -J v5emp_h96_hmF2   inference/jobs/job_v5_analisis.sh helio_h96 hmF2               (siempre emparejado)
+# y luego, en CPU: python inference/scripts/contraste_horizonte_v5.py --target hmF2
 #SBATCH -p mit_normal_gpu
 #SBATCH -c 8
 #SBATCH -t 0-04:00
@@ -10,6 +14,7 @@
 #SBATCH -o /home/alvamau/forecast/ionosonde_coverage/outputs/train/%x_%j.out
 #SBATCH -e /home/alvamau/forecast/ionosonde_coverage/outputs/train/%x_%j.err
 VARIANT=$1; TARGET=$2; shift 2
+EMP=""; if [ "$1" == "--emparejado" ]; then EMP="--emparejado"; shift; fi
 module load miniforge/24.3.0-0
 eval "$(conda shell.bash hook)"
 conda activate darts_env
@@ -19,8 +24,12 @@ case $VARIANT in
   base)      A="--variant base" ;;
   helio)     A="--variant helio" ;;
   helio_sza) A="--variant helio --sza" ;;
+  helio_h96) A="--variant helio --horizon 96"; EMP="--emparejado" ;;
   *) echo "variante sin análisis: $VARIANT"; exit 1 ;;
 esac
 nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv
-python -u inference/scripts/atencion_v5.py --target $TARGET $A || exit 1
-python -u inference/scripts/ablacion_v5.py --target $TARGET $A "$@"
+# en 6 h emparejado la atención no hace falta (ya existe sobre todos los chunks); en 24 h sale como material de apoyo
+if [ -z "$EMP" ] || [ "$VARIANT" == "helio_h96" ]; then
+  python -u inference/scripts/atencion_v5.py --target $TARGET $A $EMP || exit 1
+fi
+python -u inference/scripts/ablacion_v5.py --target $TARGET $A $EMP "$@"

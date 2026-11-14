@@ -42,6 +42,7 @@ p.add_argument('--n_futuro', type=int, default=100)
 p.add_argument('--min_obs', type=float, default=0.5)
 p.add_argument('--stations', nargs='*', default=['MILL', 'JICA', 'GRAH', 'PRUH', 'EGLI'])
 p.add_argument('--batch', type=int, default=2048)
+p.add_argument('--emparejado', action='store_true', help='contraste 6 h vs 24 h: mismos orígenes (regla de 24 h, chunks apto_24h)')
 p.add_argument('--n_boot', type=int, default=500)
 p.add_argument('--seed', type=int, default=7)
 p.add_argument('--asignacion', default='inference/results_v4/fase0/striping/asignacion_B81.csv')
@@ -50,12 +51,14 @@ args = p.parse_args()
 os.chdir(args.base_dir)
 L, H, K = args.context, args.horizon, args.K
 NAME = EL.nombre(args.target, args.variant, args.sza, H)
-OUT = os.path.join('inference', 'results_v5', 'ablacion', NAME); os.makedirs(OUT, exist_ok=True)
+SUF = '_emparejado' if args.emparejado else ''
+OUT = os.path.join('inference', 'results_v5', 'ablacion', NAME + SUF); os.makedirs(OUT, exist_ok=True)
 t0 = time.time()
 cols = DV.columnas(args.target, args.variant, args.sza)
 G = DV.grilla(args.asignacion, B=81, context=L, horizon=H)
 model, sc_t, sc_p, ck = EL.cargar_modelo(NAME)
-V = EL.ventanas(args.target, G, args.stations, args.n_tercil, args.n_futuro, args.min_obs, apto_24h_only=(H == 96))
+V = EL.ventanas(args.target, G, args.stations, args.n_tercil, args.n_futuro, args.min_obs, apto_24h_only=(H == 96),
+                emparejado=args.emparejado)
 A = EL.preparar(V, cols, sc_t, sc_p, L, H)
 n = len(V)
 meta = pd.DataFrame([{k: v[k] for k in ('station', 'fuente', 'actividad', 'origin', 'dia')} for v in V])
@@ -179,6 +182,12 @@ def ambitos():
 rows_sh = {'MAE': [], 'RMSE': []}; rows_c, rows_v = [], []
 S_coal = {hb: {c: sumas(E[c], ix) for c in coal} for hb, ix in BINS.items()}
 S_var = {hb: {v: sumas(EV[v], ix) for v in VARS} for hb, ix in BINS.items()}
+if args.emparejado:                                    # insumo de contraste_horizonte_v5.py (bootstrap pareado)
+    CL = [frozenset(c) for c in coal]
+    arr = np.array([[[S_coal[hb][c][0].mean(0), S_coal[hb][c][1].mean(0), S_coal[hb][c][2][0]] for c in CL] for hb in BINS],
+                   dtype=np.float32)                   # (bins, coaliciones, [suma|e|, suma e², n], ventanas), media en K
+    np.savez_compressed(os.path.join(OUT, 'sumas_por_ventana.npz'), sumas=arr, bins=np.array(list(BINS)),
+                        coaliciones=np.array(['+'.join(sorted(c)) for c in CL]), grupos=np.array(GRUPOS))
 dias = meta.dia.to_numpy()
 for base, mw in ambitos():
     ud = np.unique(dias[mw]); win_by_day = {d: np.where(mw & (dias == d))[0] for d in ud}
