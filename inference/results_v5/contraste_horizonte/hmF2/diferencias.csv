@@ -1,0 +1,19 @@
+fuente,grupo_est,contraste,delta_pct,lo,hi
+ambas,Entrenamiento,24 h (0-24 h) menos 6 h (0-6 h): la afirmación,0.29622100300627485,-0.21142581960846235,0.7917285433932356
+ambas,Entrenamiento,"24 h (0-6 h) menos 6 h (0-6 h): mismo plazo, otro modelo",0.2615926140030787,-0.23316000304987614,0.7123854606972767
+ambas,Entrenamiento,"24 h (0-24 h) menos 24 h (0-6 h): plazo, mismo modelo",0.03462838900319612,-0.12772175511405415,0.20878524624639966
+ambas,Zero-shot,24 h (0-24 h) menos 6 h (0-6 h): la afirmación,0.10474053735959676,-1.2275622001933673,1.375130645883546
+ambas,Zero-shot,"24 h (0-6 h) menos 6 h (0-6 h): mismo plazo, otro modelo",0.10712123471846724,-1.135023600413208,1.3096165025762936
+ambas,Zero-shot,"24 h (0-24 h) menos 24 h (0-6 h): plazo, mismo modelo",-0.002380697358870476,-0.3445892645530477,0.32673750627232445
+bloques,Entrenamiento,24 h (0-24 h) menos 6 h (0-6 h): la afirmación,0.6012744734658435,0.01709172173254993,1.215499170169018
+bloques,Entrenamiento,"24 h (0-6 h) menos 6 h (0-6 h): mismo plazo, otro modelo",0.5627420925567983,-0.014484282197867732,1.142067332850144
+bloques,Entrenamiento,"24 h (0-24 h) menos 24 h (0-6 h): plazo, mismo modelo",0.03853238090904512,-0.17946402901146397,0.25483380422986907
+bloques,Zero-shot,24 h (0-24 h) menos 6 h (0-6 h): la afirmación,0.9953723023959447,-0.46573598812955386,2.449031103704488
+bloques,Zero-shot,"24 h (0-6 h) menos 6 h (0-6 h): mismo plazo, otro modelo",1.1382646590364205,-0.17494148163779433,2.496415018974598
+bloques,Zero-shot,"24 h (0-24 h) menos 24 h (0-6 h): plazo, mismo modelo",-0.14289235664047578,-0.501788216418525,0.24512292471857378
+futuro,Entrenamiento,24 h (0-24 h) menos 6 h (0-6 h): la afirmación,-0.5902794595215246,-1.6353927092920617,0.3988484573219015
+futuro,Entrenamiento,"24 h (0-6 h) menos 6 h (0-6 h): mismo plazo, otro modelo",-0.6342077707952192,-1.5931611324736903,0.2848407123724269
+futuro,Entrenamiento,"24 h (0-24 h) menos 24 h (0-6 h): plazo, mismo modelo",0.04392831127369462,-0.2131094866026616,0.3014743940544981
+futuro,Zero-shot,24 h (0-24 h) menos 6 h (0-6 h): la afirmación,-1.198253937643446,-3.834596294560492,0.9556358747989674
+futuro,Zero-shot,"24 h (0-6 h) menos 6 h (0-6 h): mismo plazo, otro modelo",-1.6799752914072552,-4.358754211766202,0.5185521922402837
+futuro,Zero-shot,"24 h (0-24 h) menos 24 h (0-6 h): plazo, mismo modelo",0.4817213537638092,-0.2489575649311705,1.3116556381399682
