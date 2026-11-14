@@ -69,7 +69,11 @@ RC=$?
 N1=$( [ -f $LOG ] && tail -n +2 $LOG | wc -l || echo 0 )
 echo "=== después: $N1 épocas (rc=$RC) ==="
 if [ $RC -ne 0 ]; then echo "train_tft_v5.py devolvió $RC — NO se reencola."; exit $RC; fi
-if [ -f checkpoints/$NAME/DONE ]; then echo "Fin del entrenamiento: $(cat checkpoints/$NAME/DONE)"; exit 0; fi
+if [ -f checkpoints/$NAME/DONE ]; then
+  echo "Fin del entrenamiento: $(cat checkpoints/$NAME/DONE). Lanzando la evaluación."
+  sbatch -J v5eval_${VARIANT}_${TARGET} ${EXCLUDE_NODES:+--exclude=$EXCLUDE_NODES} inference/jobs/job_v5_eval.sh $VARIANT $TARGET
+  exit 0
+fi
 if [ "$N1" -le "$N0" ]; then echo "!!! No se registró ninguna época nueva. NO se reencola."; exit 1; fi
 if [ "$N1" -ge "${MAX_EPOCHS:-60}" ]; then echo "Tope de épocas alcanzado."; exit 0; fi
 echo "Reencolando."
