@@ -31,7 +31,8 @@ p.add_argument('--context', type=int, default=288)
 p.add_argument('--n_tercil', type=int, default=100)
 p.add_argument('--n_futuro', type=int, default=100)
 p.add_argument('--min_obs', type=float, default=0.5)
-p.add_argument('--stations', nargs='*', default=['MILL', 'JICA', 'GRAH', 'PRUH', 'EGLI'])
+p.add_argument('--stations', nargs='*', default=None, help='por defecto: las de entrenamiento del modelo + MILL JICA GRAH PRUH EGLI')
+p.add_argument('--name', default=None, help='modelo por nombre; variante, SZA, hora local, horizonte y estaciones salen de su config')
 p.add_argument('--batch', type=int, default=512)
 p.add_argument('--emparejado', action='store_true', help='contraste 6 h vs 24 h: mismos orígenes (regla de 24 h, chunks apto_24h)')
 p.add_argument('--asignacion', default='inference/results_v4/fase0/striping/asignacion_B81.csv')
@@ -39,11 +40,17 @@ p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alva
 args = p.parse_args()
 os.chdir(args.base_dir)
 L, H = args.context, args.horizon
-NAME = EL.nombre(args.target, args.variant, args.sza, H)
+NAME = args.name or EL.nombre(args.target, args.variant, args.sza, H)
+CFG = DV.leer_config(NAME)
+if args.name:
+    args.variant, args.sza, H = CFG['variant'], CFG['sza'], CFG['horizon']
+EST = list(CFG.get('train_stations', DV.ST_TRAIN))
+if args.stations is None:
+    args.stations = EST + [s for s in DV.ST_EVAL if s not in EST]
 SUF = '_emparejado' if args.emparejado else ''
 OUT = os.path.join('inference', 'results_v5', 'atencion', NAME + SUF); os.makedirs(OUT, exist_ok=True)
 t0 = time.time()
-cols = DV.columnas(args.target, args.variant, args.sza)
+cols = DV.columnas(args.target, args.variant, args.sza, hora_local=CFG.get('hora_local', False))
 G = DV.grilla(args.asignacion, B=81, context=L, horizon=H)
 model, sc_t, sc_p, ck = EL.cargar_modelo(NAME)
 V = EL.ventanas(args.target, G, args.stations, args.n_tercil, args.n_futuro, args.min_obs, apto_24h_only=(H == 96),

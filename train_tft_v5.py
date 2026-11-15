@@ -17,6 +17,11 @@ TFT Ionosfera v5 — Fase 2 (nov-2026). Parte de train_tft_v4.py (reanudación a
     resume_log.csv. Así una corrida de 6 h hace ~5 h de entrenamiento y se reanuda pocas veces.
   * --smoke: corrida corta para medir tiempo por lote y de validación (modelo aparte, *_smoke).
   * --seed (v4 no tenía).
+  * 15-nov (revisión de supuestos): --train_stations (rotación, 6 estaciones; exige --tag), --hora_local (hora solar
+    local como covariable futura en lugar del codificador de hora UT), --hidden/--dropout/--lr (ajuste ligero), y un
+    checkpoint por época (ep-epoch=N.ckpt). Lightning 2.6 solo reescribe last-epoch cuando el top-k guardó algo, así
+    que con save_top_k=1 el "last" era siempre el mejor: una reanudación habría vuelto a la mejor época. Ahora se
+    reanuda desde la época más reciente. Cada modelo deja checkpoints/<modelo>/config_v5.json.
 """
 import os, sys, glob, re, csv, json, time, logging, warnings, argparse, pickle, shutil
 import numpy as np
@@ -56,11 +61,22 @@ p.add_argument('--smoke_frac', type=float, default=0.3)
 p.add_argument('--check_only', action='store_true', help='solo construye datos y corre los chequeos (CPU)')
 p.add_argument('--accelerator', default='gpu')
 p.add_argument('--num_workers', type=int, default=4, help='procesos del DataLoader (el job pide 8 CPU)')
+p.add_argument('--train_stations', nargs='*', default=None, help='por defecto MILL JICA GRAH; otra lista exige --tag')
+p.add_argument('--hora_local', action='store_true', help='hora solar local como covariable futura en vez de hora UT')
+p.add_argument('--hidden', type=int, default=64)
+p.add_argument('--dropout', type=float, default=0.1)
+p.add_argument('--lr', type=float, default=1e-3)
+p.add_argument('--tag', default='', help='sufijo del nombre (obligatorio si cambian las estaciones)')
+p.add_argument('--print_name', action='store_true', help='imprime el nombre del modelo y sale (lo usa job_v5.sh)')
 args = p.parse_args()
 
 L, H = args.context, args.horizon
-NAME = args.name or (f"TFT_v5_{'Helio' if args.variant == 'helio' else 'Base'}{'_SZA' if args.sza else ''}"
-                     f"{'_H96' if H == 96 else ''}_{args.target}")
+EST = args.train_stations or list(DV.ST_TRAIN)
+assert EST == list(DV.ST_TRAIN) or args.tag or args.name, '--train_stations distinto del trío exige --tag'
+NAME = args.name or DV.nombre_modelo(args.target, args.variant, args.sza, H, args.hora_local, args.seed, args.hidden,
+                                     args.dropout, args.lr, args.tag)
+if args.print_name:
+    print(NAME); sys.exit(0)
 if args.smoke:
     NAME += '_smoke'
 WORK_DIR = 'checkpoints'
@@ -74,7 +90,7 @@ if args.smoke and os.path.exists(MODEL_DIR):
     shutil.rmtree(MODEL_DIR)
 os.makedirs(MODEL_DIR, exist_ok=True)
 
-cols = DV.columnas(args.target, args.variant, args.sza)
+cols = DV.columnas(args.target, args.variant, args.sza, hora_local=args.hora_local)
 print('=' * 70)
 print(f'TFT v5 — {NAME} | target {args.target} | contexto {L} | horizonte {H} | batch {args.batch} | seed {args.seed}')
 print(f'past: {cols["past"]}\nfuture: {cols["future"]} + codificadores hora/día del año | static: {cols["static"]}')
@@ -83,12 +99,12 @@ print('=' * 70, flush=True)
 # ── DATOS ─────────────────────────────────────────────────────────────────────
 G = DV.grilla(args.asignacion, B=81, context=L, horizon=H, margin_days=args.margin_days)
 segs = []
-for st in DV.ST_TRAIN:
+for st in EST:
     segs += DV.segmentos_estacion(st, args.target, G, args.data_dir, args.helio_dir, apto_24h_only=(H == 96),
                                   frac=(args.smoke_frac if args.smoke else 1.0), seed=args.seed)
 chk = DV.verificar(segs, G, args.target, cols)
 vt, vv = DV.ventanas(segs, 'train', G), DV.ventanas(segs, 'val', G)
-val_idx, val_tabla = DV.subconjunto_val(segs, G, args.target, n_total=args.val_windows)
+val_idx, val_tabla = DV.subconjunto_val(segs, G, args.target, n_total=int(args.val_windows * len(EST) / 3))
 print(f'chequeos: {chk}')
 print(f'ventanas train {vt} (total {sum(vt.values()):,}) | val {vv} (total {sum(vv.values()):,})')
 print(f'subconjunto de validación ({len(val_idx):,} ventanas):\n{val_tabla.to_string(index=False)}', flush=True)
@@ -96,7 +112,13 @@ info = dict(name=NAME, target=args.target, variant=args.variant, sza=args.sza, c
             chequeos=chk, ventanas_train=vt, ventanas_val=vv, val_subconjunto=val_tabla.to_dict('records'),
             series={s: sum(1 for x in segs if x['split'] == s) for s in ('train', 'val', 'test', 'test_futuro')},
             t_carga_s=round(time.time() - T_START, 1))
-assert 'JICA' in vv and vv['JICA'] > 0, 'JICA sin ventanas de validación'
+assert all(vv.get(s, 0) > 0 for s in EST), f'estación sin ventanas de validación: {vv}'
+CONFIG = dict(name=NAME, target=args.target, variant=args.variant, sza=args.sza, hora_local=args.hora_local, horizon=H,
+              context=L, train_stations=EST, seed=args.seed, hidden=args.hidden, dropout=args.dropout, lr=args.lr,
+              cols=cols, val_windows=len(val_idx))
+info['config'] = CONFIG
+with open(os.path.join(MODEL_DIR, 'config_v5.json'), 'w') as f:
+    json.dump(CONFIG, f, indent=1)
 with open(os.path.join(OUT_DIR, f'{NAME}_datos.json'), 'w') as f:
     json.dump(info, f, indent=1, default=str)
 if args.check_only:
@@ -213,11 +235,16 @@ class EpocasV5(Callback):
 
 
 def resolve_last_ckpt(d):
-    c = glob.glob(os.path.join(d, 'last-epoch=*.ckpt'))
+    """Checkpoint más reciente: el por época (ep-epoch=N) o el last de Darts, el de mayor época."""
+    c = glob.glob(os.path.join(d, 'last-epoch=*.ckpt')) + glob.glob(os.path.join(d, 'ep-epoch=*.ckpt'))
     if not c:
         return None
-    ep = lambda f: int(re.search(r'last-epoch=(\d+)\.ckpt', os.path.basename(f)).group(1))
-    return os.path.basename(max(c, key=lambda f: (ep(f), os.path.getmtime(f))))
+    ep = lambda f: int(re.search(r'epoch=(\d+)\.ckpt', os.path.basename(f)).group(1))
+    return os.path.basename(max(c, key=lambda f: (ep(f), os.path.basename(f).startswith('ep-'), os.path.getmtime(f))))
+
+
+def ckpt_por_epoca():
+    return ModelCheckpoint(dirpath=CKPT_DIR, filename='ep-{epoch}', save_top_k=-1, every_n_epochs=1, monitor=None)
 
 
 def darts_ckpt_cb():
@@ -240,6 +267,8 @@ if ck:
     model = TFTModel.load_from_checkpoint(model_name=NAME, work_dir=WORK_DIR, best=False, file_name=ck)
     tp = model.trainer_params
     cbs = [c for c in tp.get('callbacks', []) if isinstance(c, ModelCheckpoint)] or [darts_ckpt_cb()]
+    if not any(getattr(c, 'filename', '') == 'ep-{epoch}' for c in cbs):
+        cbs.append(ckpt_por_epoca())
     for c in cbs:
         c.dirpath = CKPT_DIR
     tp.update(OVR); tp['callbacks'] = cbs + [epocas]
@@ -247,12 +276,13 @@ if ck:
     assert model.load_ckpt_path is not None
 else:
     print('[*] Modelo desde cero.', flush=True)
-    model = TFTModel(input_chunk_length=L, output_chunk_length=H, hidden_size=64, lstm_layers=2, num_attention_heads=4,
-                     dropout=0.1, batch_size=args.batch, n_epochs=max_ep,
-                     add_encoders={'cyclic': {'future': ['hour', 'dayofyear']}},
-                     likelihood=QuantileRegression([0.1, 0.5, 0.9]), optimizer_kwargs={'lr': 1e-3},
+    enc = ['dayofyear'] if args.hora_local else ['hour', 'dayofyear']
+    model = TFTModel(input_chunk_length=L, output_chunk_length=H, hidden_size=args.hidden, lstm_layers=2,
+                     num_attention_heads=4, dropout=args.dropout, batch_size=args.batch, n_epochs=max_ep,
+                     add_encoders={'cyclic': {'future': enc}},
+                     likelihood=QuantileRegression([0.1, 0.5, 0.9]), optimizer_kwargs={'lr': args.lr},
                      random_state=args.seed, model_name=NAME, work_dir=WORK_DIR, save_checkpoints=True, force_reset=False,
-                     pl_trainer_kwargs={**OVR, 'callbacks': [epocas]})
+                     pl_trainer_kwargs={**OVR, 'callbacks': [ckpt_por_epoca(), epocas]})
 
 print('\n=== FIT ===', flush=True)
 model.fit(series=TR_T, past_covariates=TR_P, future_covariates=TR_F, sample_weight=TR_W,

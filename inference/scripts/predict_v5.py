@@ -50,20 +50,28 @@ p.add_argument('--kp_storm', type=float, default=5.0)
 p.add_argument('--data_dir', default='TFT_Chunks_v5')
 p.add_argument('--helio_dir', default='TFT_Chunks_v5_Helio')
 p.add_argument('--asignacion', default='inference/results_v4/fase0/striping/asignacion_B81.csv')
+p.add_argument('--out_suffix', default='', help='sufijo de la carpeta de salida (p. ej. _zs18, _kpactual)')
+p.add_argument('--kp_sin_retraso', action='store_true',
+               help='prueba de latencia: en Kp_prev se pone el Kp del intervalo en curso (sin la demora de publicación)')
 p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
 args = p.parse_args()
 os.chdir(args.base_dir)
 L, H = args.context, args.horizon
 STRIDE = args.stride or H
-NAME = args.name or (f"TFT_v5_{'Helio' if args.variant == 'helio' else 'Base'}{'_SZA' if args.sza else ''}"
-                     f"{'_H96' if H == 96 else ''}_{args.target}")
-OUT = os.path.join('inference', 'results_v5', 'eval', NAME); os.makedirs(OUT, exist_ok=True)
+NAME = args.name or DV.nombre_modelo(args.target, args.variant, args.sza, H)
+CFG = DV.leer_config(NAME)
+if args.name:                                   # el modelo manda: variante, SZA, hora local, horizonte, estaciones
+    args.variant, args.sza, H = CFG['variant'], CFG['sza'], CFG['horizon']; STRIDE = args.stride or H
+EST = CFG.get('train_stations', DV.ST_TRAIN)
+OUT = os.path.join('inference', 'results_v5', 'eval', NAME + args.out_suffix); os.makedirs(OUT, exist_ok=True)
 T = args.target
-cols = DV.columnas(T, args.variant, args.sza)
+cols = DV.columnas(T, args.variant, args.sza, hora_local=CFG.get('hora_local', False))
+if args.kp_sin_retraso:
+    assert 'Kp_prev' in cols['past'], '--kp_sin_retraso solo tiene sentido con Helio'
 ZS_DEF = ['PRUH', 'EGLI']
 todas = sorted(d for d in os.listdir(args.data_dir) if os.path.isdir(os.path.join(args.data_dir, d)))
-ZS = [s for s in todas if s not in DV.ST_TRAIN] if args.zero_shot_all else ZS_DEF
-STS = args.stations or (DV.ST_TRAIN + ZS)
+ZS = [s for s in todas if s not in EST] if args.zero_shot_all else [s for s in DV.ST_EVAL if s not in EST]
+STS = args.stations or (list(EST) + ZS)
 t0 = time.time()
 
 from darts import TimeSeries
@@ -125,7 +133,10 @@ for st in STS:
             stat = pd.DataFrame({c: [float(w[c].iloc[0])] for c in cols['static']}).astype(np.float32)
             t_ = TimeSeries.from_dataframe(w.iloc[:L], value_cols=[T], static_covariates=stat).astype(np.float32)
             S.append(sc_t.transform(t_))
-            P.append(sc_p.transform(TimeSeries.from_dataframe(w, value_cols=cols['past']).astype(np.float32)))
+            wp = w
+            if args.kp_sin_retraso:
+                wp = w.copy(); wp['Kp_prev'] = w['Kp'].to_numpy()
+            P.append(sc_p.transform(TimeSeries.from_dataframe(wp, value_cols=cols['past']).astype(np.float32)))
             if cols['future']:
                 F.append(TimeSeries.from_dataframe(w, value_cols=cols['future']).astype(np.float32))
             META.append((s['split'], w))
@@ -155,7 +166,7 @@ for st in STS:
     print(f'{st}: {len(S)} ventanas pronosticadas ({time.time() - t0:.0f}s)', flush=True)
 
 D = pd.concat(filas, ignore_index=True)
-D['grupo'] = np.where(D.station.isin(DV.ST_TRAIN), 'Entrenamiento', 'Zero-shot')
+D['grupo'] = np.where(D.station.isin(EST), 'Entrenamiento', 'Zero-shot')
 D['actividad'] = np.where(D.F107P < DV.TERCILES_F107P[0], 'baja', np.where(D.F107P < DV.TERCILES_F107P[1], 'moderada', 'alta'))
 D['regimen'] = np.where(D.Kp >= args.kp_storm, 'tormenta', 'calma')
 D['ventana'] = D.station + '|' + D.origin.astype(str)

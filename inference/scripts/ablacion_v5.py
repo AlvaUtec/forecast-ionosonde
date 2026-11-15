@@ -40,7 +40,9 @@ p.add_argument('--K', type=int, default=10, help='permutaciones por ventana')
 p.add_argument('--n_tercil', type=int, default=100)
 p.add_argument('--n_futuro', type=int, default=100)
 p.add_argument('--min_obs', type=float, default=0.5)
-p.add_argument('--stations', nargs='*', default=['MILL', 'JICA', 'GRAH', 'PRUH', 'EGLI'])
+p.add_argument('--stations', nargs='*', default=None, help='por defecto: las de entrenamiento del modelo + MILL JICA GRAH PRUH EGLI')
+p.add_argument('--name', default=None, help='modelo por nombre; variante, SZA, hora local, horizonte y estaciones salen de su config')
+p.add_argument('--bins_h', type=int, default=0, help='bandas de horizonte de este ancho en pasos (0 = las de siempre)')
 p.add_argument('--batch', type=int, default=2048)
 p.add_argument('--emparejado', action='store_true', help='contraste 6 h vs 24 h: mismos orígenes (regla de 24 h, chunks apto_24h)')
 p.add_argument('--n_boot', type=int, default=500)
@@ -50,11 +52,17 @@ p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alva
 args = p.parse_args()
 os.chdir(args.base_dir)
 L, H, K = args.context, args.horizon, args.K
-NAME = EL.nombre(args.target, args.variant, args.sza, H)
-SUF = '_emparejado' if args.emparejado else ''
+NAME = args.name or EL.nombre(args.target, args.variant, args.sza, H)
+CFG = DV.leer_config(NAME)
+if args.name:
+    args.variant, args.sza, H = CFG['variant'], CFG['sza'], CFG['horizon']
+EST = list(CFG.get('train_stations', DV.ST_TRAIN))
+if args.stations is None:
+    args.stations = EST + [s for s in DV.ST_EVAL if s not in EST]
+SUF = ('_emparejado' if args.emparejado else '') + (f'_bins{args.bins_h}' if args.bins_h else '')
 OUT = os.path.join('inference', 'results_v5', 'ablacion', NAME + SUF); os.makedirs(OUT, exist_ok=True)
 t0 = time.time()
-cols = DV.columnas(args.target, args.variant, args.sza)
+cols = DV.columnas(args.target, args.variant, args.sza, hora_local=CFG.get('hora_local', False))
 G = DV.grilla(args.asignacion, B=81, context=L, horizon=H)
 model, sc_t, sc_p, ck = EL.cargar_modelo(NAME)
 V = EL.ventanas(args.target, G, args.stations, args.n_tercil, args.n_futuro, args.min_obs, apto_24h_only=(H == 96),
@@ -62,7 +70,7 @@ V = EL.ventanas(args.target, G, args.stations, args.n_tercil, args.n_futuro, arg
 A = EL.preparar(V, cols, sc_t, sc_p, L, H)
 n = len(V)
 meta = pd.DataFrame([{k: v[k] for k in ('station', 'fuente', 'actividad', 'origin', 'dia')} for v in V])
-meta['grupo_est'] = np.where(meta.station.isin(DV.ST_TRAIN), 'Entrenamiento', 'Zero-shot')
+meta['grupo_est'] = np.where(meta.station.isin(EST), 'Entrenamiento', 'Zero-shot')
 meta.to_csv(os.path.join(OUT, 'ventanas.csv'), index=False)
 print(f'{NAME} ({ck}): {n} ventanas | {meta.groupby(["fuente", "station"]).size().to_dict()} ({time.time() - t0:.0f}s)', flush=True)
 
@@ -72,7 +80,7 @@ idx_band = [j for j, c in enumerate(past) if c.startswith('m_')]
 idx_forz = [j for j, c in enumerate(past) if c in DV.HELIO_CAUSAL]
 GRUPOS = ['historia', 'otros_iono', 'banderas'] + (['forzantes'] if idx_forz else []) + ['geografia']
 STATIC_TR = {}
-for st in DV.ST_TRAIN:
+for st in EST:
     m_ = meta.station == st
     if m_.any():
         STATIC_TR[st] = A['S'][np.where(m_)[0][0]]
@@ -108,8 +116,12 @@ def entradas(barajar, k):
             P[:, :L, j] = A['P'][:, :L, j][fila, pk]
     if 'geografia' in barajar or 'var:estaticas' in barajar:
         S = DON[k]
-    if F is not None and ('geografia' in barajar or 'var:cosSZA' in barajar):
-        F = F.copy(); F[:, :, 0] = A['F'][:, :, 0][fila, PERMF[k]]
+    if F is not None:                      # covariables futuras del usuario (cosSZA, hora local): van con geografía
+        jf = [j for j, c in enumerate(cols['future']) if 'geografia' in barajar or f'var:{c}' in barajar]
+        if jf:
+            F = F.copy()
+            for j in jf:
+                F[:, :, j] = A['F'][:, :, j][fila, PERMF[k]]
     return T, P, F, S
 
 
@@ -130,7 +142,7 @@ for c in coal:
                      for k in range(K)])
     print(f'  coalición {sorted(c)}: listo ({time.time() - t0:.0f}s)', flush=True)
 # ── una variable a la vez ─────────────────────────────────────────────────────
-VARS = ['historia'] + [f'var:{c}' for c in past] + (['var:cosSZA'] if cols['future'] else []) + ['var:estaticas']
+VARS = ['historia'] + [f'var:{c}' for c in past] + [f'var:{c}' for c in cols['future']] + ['var:estaticas']
 EV = {}
 for v in VARS:
     EV[v] = np.stack([errores(EL.predecir(model, sc_t, A, *entradas({v}, k), batch=args.batch, H=H)) for k in range(K)])
@@ -138,7 +150,7 @@ print(f'  variables sueltas: listo ({time.time() - t0:.0f}s)', flush=True)
 
 # ── agregación ────────────────────────────────────────────────────────────────
 BINS = {'todos': np.arange(H)}
-cortes = [0, 4, 12, 24] if H == 24 else [0, 24, 48, 96]
+cortes = (list(range(0, H + 1, args.bins_h)) if args.bins_h else ([0, 4, 12, 24] if H == 24 else [0, 24, 48, 96]))
 for a, b in zip(cortes[:-1], cortes[1:]):
     BINS[f'{a / 4:g}-{b / 4:g} h'] = np.arange(a, b)
 
@@ -207,7 +219,8 @@ for base, mw in ambitos():
         m0 = met_coal(sel)
         mks = [met_coal(sel, k) for k in range(K)]
         mbs = []
-        if hb == 'todos' and len(ud) > 5:                 # bootstrap de días solo para el horizonte completo
+        boot = hb == 'todos' or (args.bins_h and base['station'] == 'todas' and base['actividad'] == 'todas')
+        if boot and len(ud) > 5:                          # bootstrap de días: horizonte completo (y cada banda con --bins_h)
             for _ in range(args.n_boot):
                 dd = rng.choice(ud, len(ud))
                 mbs.append(met_coal(np.concatenate([win_by_day[d] for d in dd])))

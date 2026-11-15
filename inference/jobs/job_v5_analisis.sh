@@ -6,6 +6,9 @@
 #   sbatch -J v5emp_helio_hmF2 inference/jobs/job_v5_analisis.sh helio hmF2 --emparejado      (solo ablación)
 #   sbatch -J v5emp_h96_hmF2   inference/jobs/job_v5_analisis.sh helio_h96 hmF2               (siempre emparejado)
 # y luego, en CPU: python inference/scripts/contraste_horizonte_v5.py --target hmF2
+# Modelos con nombre propio (semillas, hora local, rotación): MODEL=<nombre> toma todo de su config_v5.json;
+# SOLO_ABL=1 salta la atención. Ej.:
+#   sbatch -J v5anal_s43 --export=ALL,MODEL=TFT_v5_Helio_hmF2_s43 inference/jobs/job_v5_analisis.sh helio hmF2
 #SBATCH -p mit_normal_gpu
 #SBATCH -c 8
 #SBATCH -t 0-04:00
@@ -29,7 +32,8 @@ case $VARIANT in
 esac
 nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv
 # en 6 h emparejado la atención no hace falta (ya existe sobre todos los chunks); en 24 h sale como material de apoyo
-if [ -z "$EMP" ] || [ "$VARIANT" == "helio_h96" ]; then
-  python -u inference/scripts/atencion_v5.py --target $TARGET $A $EMP || exit 1
+N=${MODEL:+--name $MODEL}
+if [ "${SOLO_ABL:-0}" != "1" ] && { [ -z "$EMP" ] || [ "$VARIANT" == "helio_h96" ]; }; then
+  python -u inference/scripts/atencion_v5.py --target $TARGET $A $EMP $N || exit 1
 fi
-python -u inference/scripts/ablacion_v5.py --target $TARGET $A $EMP "$@"
+python -u inference/scripts/ablacion_v5.py --target $TARGET $A $EMP $N "$@"

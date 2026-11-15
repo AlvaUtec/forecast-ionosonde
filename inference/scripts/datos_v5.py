@@ -26,16 +26,28 @@ HELIO_CAUSAL = ['Kp_prev', 'F107P_prev', 'Dst_prev', 'SN_prev']
 HELIO_NO_CAUSAL = ['Kp', 'F10.7obs']
 TERCILES_F107P = (80.0, 122.0)            # los del striping (E14)
 ST_TRAIN = ['MILL', 'JICA', 'GRAH']
+ST_6 = ['MILL', 'JICA', 'GRAH', 'CHIL', 'ASCE', 'HERM']      # variante de 6 estaciones: dos por régimen de latitud
+ST_EVAL = ['MILL', 'JICA', 'GRAH', 'PRUH', 'EGLI']            # las que se evalúan siempre (entrenadas o zero-shot)
+COORD = {  # (Latitude, Longitude, QD_Lat), los mismos de preprocess_v5.META
+    'MILL': (42.6, -71.5, 50.6), 'GRAH': (-33.3, 26.5, -41.5), 'PRUH': (50.0, 14.6, 45.5), 'JICA': (-12.0, -76.8, -0.5),
+    'HERM': (-34.4, 19.2, -42.3), 'CHIL': (51.5, -0.6, 47.5), 'JEJU': (33.4, 126.3, 27.3), 'FORT': (-3.9, -38.4, -8.7),
+    'EGLI': (30.5, -86.5, 40.4), 'LOUI': (-28.5, 21.2, -38.0), 'PORT': (-51.6, -57.9, -39.7), 'MADI': (-22.4, 30.9, -32.3),
+    'GUAM': (13.6, 144.9, 6.0), 'ASCE': (-8.0, -14.4, -19.6), 'CACH': (-22.7, -45.0, -20.6), 'LEAR': (-21.8, 114.1, -31.7),
+    'NICO': (35.0, 33.2, 29.6), 'BOA_': (2.8, -60.7, 8.9), 'LUAL': (21.4, -158.1, 21.1), 'KWAJ': (9.0, 167.2, 3.7),
+    'MOSC': (55.5, 37.3, 51.8)}
+LST = ['lst_sin', 'lst_cos']                                  # hora solar local media: UT + longitud / 15
 
 
-def columnas(target, variant, sza=False, no_scalef2=None):
-    """Listas de columnas por rol. no_scalef2 por defecto como en v4: se excluye scaleF2 salvo para foF2."""
+def columnas(target, variant, sza=False, no_scalef2=None, hora_local=False):
+    """Listas de columnas por rol. no_scalef2 por defecto como en v4: se excluye scaleF2 salvo para foF2.
+    hora_local=True agrega la hora solar local (seno y coseno) como covariable futura; el modelo usa entonces solo el
+    codificador de día del año y no el de hora UT."""
     if no_scalef2 is None:
         no_scalef2 = target != 'foF2'
     iono = [v for v in IONO if v != target and not (no_scalef2 and v == 'scaleF2')]
     flags = [f'm_{v}' for v in [target] + iono]
     past = iono + flags + (HELIO_CAUSAL if variant in ('helio',) else [])
-    fut = ['cosSZA'] if sza else []
+    fut = (['cosSZA'] if sza else []) + (LST if hora_local else [])
     assert not set(past) & set(HELIO_NO_CAUSAL), 'forzante no causal en las entradas'
     return dict(target=target, past=past, future=fut, static=['Latitude', 'Longitude', 'QD_Lat'])
 
@@ -88,6 +100,9 @@ def segmentos_estacion(st, target, G, data_dir, helio_dir, apto_24h_only=False, 
             df[c] = h[c].to_numpy()
         for v in IONO:
             df[f'm_{v}'] = (df[f'fill_{v}'] > 0).astype(np.float32)
+        hl = (df.index.hour + df.index.minute / 60.0 + float(df['Longitude'].iloc[0]) / 15.0) % 24.0
+        df['lst_sin'] = np.sin(2 * np.pi * hl / 24.0).astype(np.float32)
+        df['lst_cos'] = np.cos(2 * np.pi * hl / 24.0).astype(np.float32)
         pos = G['grid'].get_indexer(df.index)
         assert (pos >= 0).all() and (np.diff(pos) == 1).all(), f'chunk fuera de la rejilla o no contiguo: {f}'
         lab = G['lab'][pos]
@@ -204,3 +219,30 @@ def tabla_md(d, nd=3):
     filas = ['| ' + ' | '.join(map(str, d.columns)) + ' |', '|' + '---|' * len(d.columns)]
     filas += ['| ' + ' | '.join(f(x) for x in r) + ' |' for r in d.itertuples(index=False)]
     return '\n'.join(filas)
+
+
+def nombre_modelo(target, variant, sza=False, horizon=24, hora_local=False, seed=42, hidden=64, dropout=0.1, lr=1e-3,
+                  tag=''):
+    """Nombre canónico de un modelo v5. Los 8 modelos de E18 conservan su nombre (sin sufijos)."""
+    n = f"TFT_v5_{'Helio' if variant == 'helio' else 'Base'}{'_SZA' if sza else ''}{'_LST' if hora_local else ''}"
+    n += f"{'_H96' if horizon == 96 else ''}_{target}"
+    if hidden != 64: n += f'_h{hidden}'
+    if abs(dropout - 0.1) > 1e-9: n += f'_d{dropout:g}'
+    if abs(lr - 1e-3) > 1e-12: n += f'_lr{lr:g}'
+    if seed != 42: n += f'_s{seed}'
+    if tag: n += f'_{tag}'
+    return n
+
+
+def leer_config(name, work_dir='checkpoints'):
+    """config_v5.json del modelo (lo escribe train_tft_v5.py). Para los 8 modelos de E18, que no lo tienen, se deduce
+    del nombre con los valores por defecto."""
+    import json
+    f = os.path.join(work_dir, name, 'config_v5.json')
+    if os.path.exists(f):
+        return json.load(open(f))
+    parts = name.split('_')
+    tgt = parts[-1]
+    return dict(name=name, target=tgt, variant='helio' if 'Helio' in parts else 'base', sza='SZA' in parts,
+                hora_local='LST' in parts, horizon=96 if 'H96' in parts else 24, context=288,
+                train_stations=list(ST_TRAIN))
