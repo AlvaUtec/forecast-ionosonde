@@ -1,0 +1,295 @@
+modelo,target,grupo,station,medida,nivel,n,n_ventanas,MAE_TFT,MAE_PersDiurna,habilidad_vs_PersDiurna
+TFT_v5_Base_foF2,foF2,Entrenamiento,GRAH,frac_relleno_target,0,16804,705,0.43307585,0.60242647,28.111416
+TFT_v5_Base_foF2,foF2,Entrenamiento,GRAH,frac_relleno_target,0-5 %,29568,1308,0.41067234,0.60374224,31.978863
+TFT_v5_Base_foF2,foF2,Entrenamiento,GRAH,frac_relleno_target,5-15 %,30665,1523,0.4047796,0.6227773,35.004116
+TFT_v5_Base_foF2,foF2,Entrenamiento,GRAH,frac_relleno_target,15-30 %,5734,352,0.38037744,0.5148467,26.118309
+TFT_v5_Base_foF2,foF2,Entrenamiento,GRAH,frac_relleno_target,> 30 %,23175,2964,0.49855763,0.7013679,28.91639
+TFT_v5_Base_foF2,foF2,Entrenamiento,GRAH,ultimo_relleno,False,84907,4625,0.41608152,0.6087898,31.654322
+TFT_v5_Base_foF2,foF2,Entrenamiento,GRAH,ultimo_relleno,True,21039,2227,0.48669878,0.6933747,29.807245
+TFT_v5_Base_foF2,foF2,Entrenamiento,JICA,frac_relleno_target,0,211,9,0.93493766,0.8867631,-5.4326296
+TFT_v5_Base_foF2,foF2,Entrenamiento,JICA,frac_relleno_target,0-5 %,6972,307,0.8690841,1.0618209,18.151533
+TFT_v5_Base_foF2,foF2,Entrenamiento,JICA,frac_relleno_target,5-15 %,22867,1157,0.70642763,0.9411788,24.94225
+TFT_v5_Base_foF2,foF2,Entrenamiento,JICA,frac_relleno_target,15-30 %,17896,1183,0.7251431,0.97070867,25.297558
+TFT_v5_Base_foF2,foF2,Entrenamiento,JICA,frac_relleno_target,> 30 %,7244,624,0.704186,0.9101538,22.630001
+TFT_v5_Base_foF2,foF2,Entrenamiento,JICA,ultimo_relleno,False,47398,2622,0.7312211,0.9686938,24.514734
+TFT_v5_Base_foF2,foF2,Entrenamiento,JICA,ultimo_relleno,True,7792,658,0.7482384,0.9192587,18.60416
+TFT_v5_Base_foF2,foF2,Entrenamiento,MILL,frac_relleno_target,0,4293,181,0.47710732,0.62264454,23.374044
+TFT_v5_Base_foF2,foF2,Entrenamiento,MILL,frac_relleno_target,0-5 %,27461,1215,0.48142183,0.6744101,28.615862
+TFT_v5_Base_foF2,foF2,Entrenamiento,MILL,frac_relleno_target,5-15 %,40438,2092,0.45669925,0.67821187,32.66127
+TFT_v5_Base_foF2,foF2,Entrenamiento,MILL,frac_relleno_target,15-30 %,36150,2333,0.5278923,0.7669415,31.169159
+TFT_v5_Base_foF2,foF2,Entrenamiento,MILL,frac_relleno_target,> 30 %,4983,428,0.4553205,0.62584984,27.247643
+TFT_v5_Base_foF2,foF2,Entrenamiento,MILL,ultimo_relleno,False,101172,5394,0.48028323,0.69469094,30.863756
+TFT_v5_Base_foF2,foF2,Entrenamiento,MILL,ultimo_relleno,True,12153,855,0.534642,0.75527006,29.211813
+TFT_v5_Base_foF2,foF2,Entrenamiento,todas,frac_relleno_target,0,21308,895,0.44691667,0.60931545,26.652664
+TFT_v5_Base_foF2,foF2,Entrenamiento,todas,frac_relleno_target,0-5 %,64001,2781,0.49096638,0.683965,28.217619
+TFT_v5_Base_foF2,foF2,Entrenamiento,todas,frac_relleno_target,5-15 %,93970,4479,0.50052625,0.72411335,30.877363
+TFT_v5_Base_foF2,foF2,Entrenamiento,todas,frac_relleno_target,15-30 %,59780,3858,0.57279277,0.8037616,28.735989
+TFT_v5_Base_foF2,foF2,Entrenamiento,todas,frac_relleno_target,> 30 %,35402,3930,0.5345478,0.73346037,27.119743
+TFT_v5_Base_foF2,foF2,Entrenamiento,todas,ultimo_relleno,False,233477,11609,0.5078782,0.71907693,29.370815
+TFT_v5_Base_foF2,foF2,Entrenamiento,todas,ultimo_relleno,True,40984,3654,0.5506401,0.7546743,27.036058
+TFT_v5_Base_foF2,foF2,Zero-shot,EGLI,frac_relleno_target,0,430,18,0.60999346,0.6947674,12.201775
+TFT_v5_Base_foF2,foF2,Zero-shot,EGLI,frac_relleno_target,0-5 %,11828,525,0.5879765,0.5838813,-0.7013798
+TFT_v5_Base_foF2,foF2,Zero-shot,EGLI,frac_relleno_target,5-15 %,52557,2694,0.6235794,0.66001505,5.520427
+TFT_v5_Base_foF2,foF2,Zero-shot,EGLI,frac_relleno_target,15-30 %,27796,1707,0.63593704,0.7085714,10.250813
+TFT_v5_Base_foF2,foF2,Zero-shot,EGLI,frac_relleno_target,> 30 %,3885,337,0.5960511,0.6399158,6.854767
+TFT_v5_Base_foF2,foF2,Zero-shot,EGLI,ultimo_relleno,False,85681,4551,0.6155949,0.6625437,7.0861397
+TFT_v5_Base_foF2,foF2,Zero-shot,EGLI,ultimo_relleno,True,10815,730,0.6692298,0.6756743,0.95378757
+TFT_v5_Base_foF2,foF2,Zero-shot,PRUH,frac_relleno_target,0,19750,829,1.6058711,0.7394091,-117.183044
+TFT_v5_Base_foF2,foF2,Zero-shot,PRUH,frac_relleno_target,0-5 %,57111,2498,1.3780934,0.67911345,-102.92535
+TFT_v5_Base_foF2,foF2,Zero-shot,PRUH,frac_relleno_target,5-15 %,40912,2020,1.3629848,0.6014741,-126.60739
+TFT_v5_Base_foF2,foF2,Zero-shot,PRUH,frac_relleno_target,15-30 %,8421,535,1.1413885,0.5355675,-113.11758
+TFT_v5_Base_foF2,foF2,Zero-shot,PRUH,frac_relleno_target,> 30 %,2059,222,0.91824585,0.46141475,-99.00661
+TFT_v5_Base_foF2,foF2,Zero-shot,PRUH,ultimo_relleno,False,121539,5674,1.389087,0.655207,-112.007355
+TFT_v5_Base_foF2,foF2,Zero-shot,PRUH,ultimo_relleno,True,6714,430,1.3191457,0.56934065,-131.69708
+TFT_v5_Base_foF2,foF2,Zero-shot,todas,frac_relleno_target,0,20180,847,1.5846506,0.73845786,-114.589165
+TFT_v5_Base_foF2,foF2,Zero-shot,todas,frac_relleno_target,0-5 %,68939,2959,1.2425314,0.66277426,-87.4743
+TFT_v5_Base_foF2,foF2,Zero-shot,todas,frac_relleno_target,5-15 %,93469,4291,0.947222,0.63439125,-49.31196
+TFT_v5_Base_foF2,foF2,Zero-shot,todas,frac_relleno_target,15-30 %,36217,2176,0.75346214,0.6683453,-12.735462
+TFT_v5_Base_foF2,foF2,Zero-shot,todas,frac_relleno_target,> 30 %,5944,559,0.70765924,0.5780831,-22.414791
+TFT_v5_Base_foF2,foF2,Zero-shot,todas,ultimo_relleno,False,207220,9199,1.0692647,0.65824056,-62.44284
+TFT_v5_Base_foF2,foF2,Zero-shot,todas,ultimo_relleno,True,17529,1151,0.91816217,0.63494617,-44.60473
+TFT_v5_Base_hF2,hF2,Entrenamiento,GRAH,frac_relleno_target,0,16852,706,21.06793,26.4824,20.445543
+TFT_v5_Base_hF2,hF2,Entrenamiento,GRAH,frac_relleno_target,0-5 %,28817,1274,19.643318,26.966154,27.155655
+TFT_v5_Base_hF2,hF2,Entrenamiento,GRAH,frac_relleno_target,5-15 %,30848,1536,20.308325,28.457972,28.637482
+TFT_v5_Base_hF2,hF2,Entrenamiento,GRAH,frac_relleno_target,15-30 %,6004,367,21.48176,30.398636,29.333145
+TFT_v5_Base_hF2,hF2,Entrenamiento,GRAH,frac_relleno_target,> 30 %,23511,3027,20.01127,27.436344,27.06291
+TFT_v5_Base_hF2,hF2,Entrenamiento,GRAH,ultimo_relleno,False,84655,4634,20.196602,27.377916,26.230318
+TFT_v5_Base_hF2,hF2,Entrenamiento,GRAH,ultimo_relleno,True,21377,2276,20.45598,28.588133,28.445906
+TFT_v5_Base_hF2,hF2,Entrenamiento,JICA,frac_relleno_target,0,235,10,20.219015,32.7,38.16815
+TFT_v5_Base_hF2,hF2,Entrenamiento,JICA,frac_relleno_target,0-5 %,6635,292,27.159946,34.634167,21.580482
+TFT_v5_Base_hF2,hF2,Entrenamiento,JICA,frac_relleno_target,5-15 %,22839,1156,26.69593,34.11363,21.744091
+TFT_v5_Base_hF2,hF2,Entrenamiento,JICA,frac_relleno_target,15-30 %,18028,1189,24.178982,30.327883,20.274746
+TFT_v5_Base_hF2,hF2,Entrenamiento,JICA,frac_relleno_target,> 30 %,7023,608,23.377611,28.200455,17.102009
+TFT_v5_Base_hF2,hF2,Entrenamiento,JICA,ultimo_relleno,False,47165,2609,25.929094,33.139572,21.757906
+TFT_v5_Base_hF2,hF2,Entrenamiento,JICA,ultimo_relleno,True,7595,646,22.620165,26.119564,13.397616
+TFT_v5_Base_hF2,hF2,Entrenamiento,MILL,frac_relleno_target,0,3959,167,15.238577,20.10101,24.189991
+TFT_v5_Base_hF2,hF2,Entrenamiento,MILL,frac_relleno_target,0-5 %,25858,1144,16.995123,22.565847,24.686527
+TFT_v5_Base_hF2,hF2,Entrenamiento,MILL,frac_relleno_target,5-15 %,40612,2099,19.955996,27.741104,28.06344
+TFT_v5_Base_hF2,hF2,Entrenamiento,MILL,frac_relleno_target,15-30 %,36930,2383,20.501339,29.002176,29.311031
+TFT_v5_Base_hF2,hF2,Entrenamiento,MILL,frac_relleno_target,> 30 %,4943,431,25.044184,37.50629,33.22671
+TFT_v5_Base_hF2,hF2,Entrenamiento,MILL,ultimo_relleno,False,99814,5340,19.014647,26.440557,28.085304
+TFT_v5_Base_hF2,hF2,Entrenamiento,MILL,ultimo_relleno,True,12488,884,23.480335,32.59253,27.957922
+TFT_v5_Base_hF2,hF2,Entrenamiento,todas,frac_relleno_target,0,21046,883,19.961882,25.351412,21.25929
+TFT_v5_Base_hF2,hF2,Entrenamiento,todas,frac_relleno_target,0-5 %,61310,2665,19.339872,25.940128,25.444191
+TFT_v5_Base_hF2,hF2,Entrenamiento,todas,frac_relleno_target,5-15 %,94299,4484,21.703651,29.519024,26.475716
+TFT_v5_Base_hF2,hF2,Entrenamiento,todas,frac_relleno_target,15-30 %,60962,3924,21.685469,29.531755,26.56898
+TFT_v5_Base_hF2,hF2,Entrenamiento,todas,frac_relleno_target,> 30 %,35477,3924,21.378902,28.990648,26.255863
+TFT_v5_Base_hF2,hF2,Entrenamiento,todas,ultimo_relleno,False,231634,11361,20.854523,28.147179,25.909012
+TFT_v5_Base_hF2,hF2,Entrenamiento,todas,ultimo_relleno,True,41460,3669,21.763391,29.342068,25.828707
+TFT_v5_Base_hF2,hF2,Zero-shot,EGLI,frac_relleno_target,0,430,18,11.535697,12.300233,6.21562
+TFT_v5_Base_hF2,hF2,Zero-shot,EGLI,frac_relleno_target,0-5 %,11020,489,17.02475,18.80637,9.473491
+TFT_v5_Base_hF2,hF2,Zero-shot,EGLI,frac_relleno_target,5-15 %,53150,2728,21.796644,26.15712,16.670322
+TFT_v5_Base_hF2,hF2,Zero-shot,EGLI,frac_relleno_target,15-30 %,27812,1703,22.678125,27.411776,17.268675
+TFT_v5_Base_hF2,hF2,Zero-shot,EGLI,frac_relleno_target,> 30 %,3678,324,28.327301,34.607475,18.146873
+TFT_v5_Base_hF2,hF2,Zero-shot,EGLI,ultimo_relleno,False,85094,4523,21.26931,25.610313,16.950214
+TFT_v5_Base_hF2,hF2,Zero-shot,EGLI,ultimo_relleno,True,10996,739,25.107845,28.479876,11.840046
+TFT_v5_Base_hF2,hF2,Zero-shot,PRUH,frac_relleno_target,0,18782,789,36.012547,26.81678,-34.29109
+TFT_v5_Base_hF2,hF2,Zero-shot,PRUH,frac_relleno_target,0-5 %,55647,2436,37.216114,32.551556,-14.329756
+TFT_v5_Base_hF2,hF2,Zero-shot,PRUH,frac_relleno_target,5-15 %,42837,2121,32.138786,26.963133,-19.195293
+TFT_v5_Base_hF2,hF2,Zero-shot,PRUH,frac_relleno_target,15-30 %,8372,537,35.56331,34.305195,-3.6674142
+TFT_v5_Base_hF2,hF2,Zero-shot,PRUH,frac_relleno_target,> 30 %,2208,235,44.28106,50.817028,12.861771
+TFT_v5_Base_hF2,hF2,Zero-shot,PRUH,ultimo_relleno,False,120877,5666,35.12363,30.085964,-16.744244
+TFT_v5_Base_hF2,hF2,Zero-shot,PRUH,ultimo_relleno,True,6969,452,39.31004,33.40435,-17.679405
+TFT_v5_Base_hF2,hF2,Zero-shot,todas,frac_relleno_target,0,19212,807,35.46471,26.491873,-33.870148
+TFT_v5_Base_hF2,hF2,Zero-shot,todas,frac_relleno_target,0-5 %,66667,2871,33.878498,30.279488,-11.885965
+TFT_v5_Base_hF2,hF2,Zero-shot,todas,frac_relleno_target,5-15 %,95987,4396,26.412128,26.516825,0.39482713
+TFT_v5_Base_hF2,hF2,Zero-shot,todas,frac_relleno_target,15-30 %,36184,2181,25.659407,29.006725,11.539799
+TFT_v5_Base_hF2,hF2,Zero-shot,todas,frac_relleno_target,> 30 %,5886,559,34.311996,40.688126,15.670734
+TFT_v5_Base_hF2,hF2,Zero-shot,todas,ultimo_relleno,False,205971,9169,29.399916,28.23691,-4.1187406
+TFT_v5_Base_hF2,hF2,Zero-shot,todas,ultimo_relleno,True,17965,1182,30.617172,30.390182,-0.7469177
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,GRAH,frac_relleno_target,0,16775,702,15.284534,19.885855,23.13866
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,GRAH,frac_relleno_target,0-5 %,30142,1332,15.541923,20.824768,25.368088
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,GRAH,frac_relleno_target,5-15 %,29861,1486,15.552808,20.888367,25.543207
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,GRAH,frac_relleno_target,15-30 %,6000,367,16.39714,22.077784,25.730133
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,GRAH,frac_relleno_target,> 30 %,23158,3036,15.624184,20.218641,22.723871
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,GRAH,ultimo_relleno,False,85039,4646,15.564472,20.722363,24.890453
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,GRAH,ultimo_relleno,True,20897,2277,15.595812,20.266727,23.047215
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,JICA,frac_relleno_target,0,235,10,31.940588,28.84766,-10.721588
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,JICA,frac_relleno_target,0-5 %,6973,307,27.621939,34.447483,19.814348
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,JICA,frac_relleno_target,5-15 %,21729,1101,25.002497,32.49967,23.068459
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,JICA,frac_relleno_target,15-30 %,18884,1240,24.786207,31.937778,22.3922
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,JICA,frac_relleno_target,> 30 %,6997,610,24.073423,29.005516,17.003983
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,JICA,ultimo_relleno,False,47216,2617,25.419594,32.741726,22.363304
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,JICA,ultimo_relleno,True,7602,651,23.6367,28.05813,15.758109
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,MILL,frac_relleno_target,0,4082,172,15.093861,18.518595,18.493484
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,MILL,frac_relleno_target,0-5 %,27218,1199,16.023478,20.652985,22.41568
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,MILL,frac_relleno_target,5-15 %,39582,2044,17.1277,22.145227,22.657372
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,MILL,frac_relleno_target,15-30 %,37160,2399,17.512941,22.905996,23.544294
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,MILL,frac_relleno_target,> 30 %,4726,424,18.505644,24.256392,23.708176
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,MILL,ultimo_relleno,False,100394,5357,16.54935,21.556677,23.228657
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,MILL,ultimo_relleno,True,12374,881,20.4034,25.532553,20.088678
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,todas,frac_relleno_target,0,21092,884,15.4332075,19.721094,21.742641
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,todas,frac_relleno_target,0-5 %,64333,2786,17.055,22.228645,23.274677
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,todas,frac_relleno_target,5-15 %,91172,4343,18.488686,24.201345,23.604721
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,todas,frac_relleno_target,15-30 %,62044,3989,19.618763,25.574858,23.28887
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,todas,frac_relleno_target,> 30 %,34881,3982,17.709476,22.528328,21.390188
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,todas,ultimo_relleno,False,232649,11591,17.989563,23.521715,23.519337
+TFT_v5_Base_hmF2,hmF2,Entrenamiento,todas,ultimo_relleno,True,40873,3721,18.546806,23.310045,20.434278
+TFT_v5_Base_hmF2,hmF2,Zero-shot,EGLI,frac_relleno_target,0,430,18,21.009495,19.27093,-9.0217
+TFT_v5_Base_hmF2,hmF2,Zero-shot,EGLI,frac_relleno_target,0-5 %,11683,518,22.868732,24.54011,6.8107963
+TFT_v5_Base_hmF2,hmF2,Zero-shot,EGLI,frac_relleno_target,5-15 %,53170,2726,18.98906,20.564817,7.6623974
+TFT_v5_Base_hmF2,hmF2,Zero-shot,EGLI,frac_relleno_target,15-30 %,27521,1687,18.153122,20.699652,12.302285
+TFT_v5_Base_hmF2,hmF2,Zero-shot,EGLI,frac_relleno_target,> 30 %,3990,346,20.192108,21.44188,5.828643
+TFT_v5_Base_hmF2,hmF2,Zero-shot,EGLI,ultimo_relleno,False,85808,4557,19.07163,20.849932,8.529049
+TFT_v5_Base_hmF2,hmF2,Zero-shot,EGLI,ultimo_relleno,True,10986,738,20.891834,23.171062,9.836531
+TFT_v5_Base_hmF2,hmF2,Zero-shot,PRUH,frac_relleno_target,0,19727,828,31.183727,21.509764,-44.974754
+TFT_v5_Base_hmF2,hmF2,Zero-shot,PRUH,frac_relleno_target,0-5 %,55286,2418,32.01621,21.78929,-46.935535
+TFT_v5_Base_hmF2,hmF2,Zero-shot,PRUH,frac_relleno_target,5-15 %,42547,2106,33.0709,19.813616,-66.909966
+TFT_v5_Base_hmF2,hmF2,Zero-shot,PRUH,frac_relleno_target,15-30 %,8317,533,34.642063,22.143166,-56.44585
+TFT_v5_Base_hmF2,hmF2,Zero-shot,PRUH,frac_relleno_target,> 30 %,2210,233,36.683887,26.540451,-38.218784
+TFT_v5_Base_hmF2,hmF2,Zero-shot,PRUH,ultimo_relleno,False,121252,5673,32.092194,21.133934,-51.851486
+TFT_v5_Base_hmF2,hmF2,Zero-shot,PRUH,ultimo_relleno,True,6835,445,39.53524,22.276957,-77.47146
+TFT_v5_Base_hmF2,hmF2,Zero-shot,todas,frac_relleno_target,0,20157,846,30.966684,21.462004,-44.286083
+TFT_v5_Base_hmF2,hmF2,Zero-shot,todas,frac_relleno_target,0-5 %,66969,2897,30.420397,22.269178,-36.60314
+TFT_v5_Base_hmF2,hmF2,Zero-shot,todas,frac_relleno_target,5-15 %,95717,4391,25.248552,20.2309,-24.801922
+TFT_v5_Base_hmF2,hmF2,Zero-shot,todas,frac_relleno_target,15-30 %,35838,2164,21.979744,21.034653,-4.493022
+TFT_v5_Base_hmF2,hmF2,Zero-shot,todas,frac_relleno_target,> 30 %,6200,579,26.070627,23.259274,-12.087023
+TFT_v5_Base_hmF2,hmF2,Zero-shot,todas,ultimo_relleno,False,207060,9208,26.696327,21.01624,-27.027142
+TFT_v5_Base_hmF2,hmF2,Zero-shot,todas,ultimo_relleno,True,17821,1174,28.042257,22.828142,-22.840738
+TFT_v5_Helio_foF2,foF2,Entrenamiento,GRAH,frac_relleno_target,0,16804,705,0.42428207,0.60242647,29.571146
+TFT_v5_Helio_foF2,foF2,Entrenamiento,GRAH,frac_relleno_target,0-5 %,29568,1308,0.41540703,0.60374224,31.19464
+TFT_v5_Helio_foF2,foF2,Entrenamiento,GRAH,frac_relleno_target,5-15 %,30665,1523,0.39157778,0.6227773,37.123947
+TFT_v5_Helio_foF2,foF2,Entrenamiento,GRAH,frac_relleno_target,15-30 %,5734,352,0.35901666,0.5148467,30.26727
+TFT_v5_Helio_foF2,foF2,Entrenamiento,GRAH,frac_relleno_target,> 30 %,23175,2964,0.4747924,0.7013679,32.304806
+TFT_v5_Helio_foF2,foF2,Entrenamiento,GRAH,ultimo_relleno,False,84907,4625,0.40847597,0.6087898,32.90361
+TFT_v5_Helio_foF2,foF2,Entrenamiento,GRAH,ultimo_relleno,True,21039,2227,0.4657811,0.6933747,32.82404
+TFT_v5_Helio_foF2,foF2,Entrenamiento,JICA,frac_relleno_target,0,211,9,0.82004654,0.8867631,7.5236025
+TFT_v5_Helio_foF2,foF2,Entrenamiento,JICA,frac_relleno_target,0-5 %,6972,307,0.8550097,1.0618209,19.477034
+TFT_v5_Helio_foF2,foF2,Entrenamiento,JICA,frac_relleno_target,5-15 %,22867,1157,0.7070866,0.9411788,24.87223
+TFT_v5_Helio_foF2,foF2,Entrenamiento,JICA,frac_relleno_target,15-30 %,17896,1183,0.71270764,0.97070867,26.578629
+TFT_v5_Helio_foF2,foF2,Entrenamiento,JICA,frac_relleno_target,> 30 %,7244,624,0.67718154,0.9101538,25.597023
+TFT_v5_Helio_foF2,foF2,Entrenamiento,JICA,ultimo_relleno,False,47398,2622,0.7221087,0.9686938,25.455421
+TFT_v5_Helio_foF2,foF2,Entrenamiento,JICA,ultimo_relleno,True,7792,658,0.7362316,0.9192587,19.910294
+TFT_v5_Helio_foF2,foF2,Entrenamiento,MILL,frac_relleno_target,0,4293,181,0.4476914,0.62264454,28.098398
+TFT_v5_Helio_foF2,foF2,Entrenamiento,MILL,frac_relleno_target,0-5 %,27461,1215,0.47467506,0.6744101,29.61626
+TFT_v5_Helio_foF2,foF2,Entrenamiento,MILL,frac_relleno_target,5-15 %,40438,2092,0.4354749,0.67821187,35.79073
+TFT_v5_Helio_foF2,foF2,Entrenamiento,MILL,frac_relleno_target,15-30 %,36150,2333,0.51874614,0.7669415,32.361706
+TFT_v5_Helio_foF2,foF2,Entrenamiento,MILL,frac_relleno_target,> 30 %,4983,428,0.44379503,0.62584984,29.089218
+TFT_v5_Helio_foF2,foF2,Entrenamiento,MILL,ultimo_relleno,False,101172,5394,0.46794423,0.69469094,32.63994
+TFT_v5_Helio_foF2,foF2,Entrenamiento,MILL,ultimo_relleno,True,12153,855,0.50917196,0.75527006,32.584118
+TFT_v5_Helio_foF2,foF2,Entrenamiento,todas,frac_relleno_target,0,21308,895,0.43291748,0.60931545,28.950191
+TFT_v5_Helio_foF2,foF2,Entrenamiento,todas,frac_relleno_target,0-5 %,64001,2781,0.4887257,0.683965,28.545225
+TFT_v5_Helio_foF2,foF2,Entrenamiento,todas,frac_relleno_target,5-15 %,93970,4479,0.48724502,0.72411335,32.7115
+TFT_v5_Helio_foF2,foF2,Entrenamiento,todas,frac_relleno_target,15-30 %,59780,3858,0.5614903,0.8037616,30.142181
+TFT_v5_Helio_foF2,foF2,Entrenamiento,todas,frac_relleno_target,> 30 %,35402,3930,0.5118425,0.73346037,30.215382
+TFT_v5_Helio_foF2,foF2,Entrenamiento,todas,ultimo_relleno,False,233477,11609,0.4979155,0.71907693,30.756294
+TFT_v5_Helio_foF2,foF2,Entrenamiento,todas,ultimo_relleno,True,40984,3654,0.53006667,0.7546743,29.762196
+TFT_v5_Helio_foF2,foF2,Zero-shot,EGLI,frac_relleno_target,0,430,18,0.62929857,0.6947674,9.423131
+TFT_v5_Helio_foF2,foF2,Zero-shot,EGLI,frac_relleno_target,0-5 %,11828,525,0.6201507,0.5838813,-6.2117696
+TFT_v5_Helio_foF2,foF2,Zero-shot,EGLI,frac_relleno_target,5-15 %,52557,2694,0.63825065,0.66001505,3.2975614
+TFT_v5_Helio_foF2,foF2,Zero-shot,EGLI,frac_relleno_target,15-30 %,27796,1707,0.6858253,0.7085714,3.2101333
+TFT_v5_Helio_foF2,foF2,Zero-shot,EGLI,frac_relleno_target,> 30 %,3885,337,0.6618859,0.6399158,-3.4332752
+TFT_v5_Helio_foF2,foF2,Zero-shot,EGLI,ultimo_relleno,False,85681,4551,0.6469057,0.6625437,2.3602962
+TFT_v5_Helio_foF2,foF2,Zero-shot,EGLI,ultimo_relleno,True,10815,730,0.6802941,0.6756743,-0.6837249
+TFT_v5_Helio_foF2,foF2,Zero-shot,PRUH,frac_relleno_target,0,19750,829,1.4708977,0.7394091,-98.92881
+TFT_v5_Helio_foF2,foF2,Zero-shot,PRUH,frac_relleno_target,0-5 %,57111,2498,1.2905593,0.67911345,-90.03589
+TFT_v5_Helio_foF2,foF2,Zero-shot,PRUH,frac_relleno_target,5-15 %,40912,2020,1.2890986,0.6014741,-114.32321
+TFT_v5_Helio_foF2,foF2,Zero-shot,PRUH,frac_relleno_target,15-30 %,8421,535,1.1575466,0.5355675,-116.1346
+TFT_v5_Helio_foF2,foF2,Zero-shot,PRUH,frac_relleno_target,> 30 %,2059,222,0.90012234,0.46141475,-95.07879
+TFT_v5_Helio_foF2,foF2,Zero-shot,PRUH,ultimo_relleno,False,121539,5674,1.3035702,0.655207,-98.955475
+TFT_v5_Helio_foF2,foF2,Zero-shot,PRUH,ultimo_relleno,True,6714,430,1.2900492,0.56934065,-126.58653
+TFT_v5_Helio_foF2,foF2,Zero-shot,todas,frac_relleno_target,0,20180,847,1.4529648,0.73845786,-96.75662
+TFT_v5_Helio_foF2,foF2,Zero-shot,todas,frac_relleno_target,0-5 %,68939,2959,1.175536,0.66277426,-77.36597
+TFT_v5_Helio_foF2,foF2,Zero-shot,todas,frac_relleno_target,5-15 %,93469,4291,0.9231311,0.63439125,-45.514477
+TFT_v5_Helio_foF2,foF2,Zero-shot,todas,frac_relleno_target,15-30 %,36217,2176,0.79550755,0.6683453,-19.026434
+TFT_v5_Helio_foF2,foF2,Zero-shot,todas,frac_relleno_target,> 30 %,5944,559,0.744411,0.5780831,-28.772318
+TFT_v5_Helio_foF2,foF2,Zero-shot,todas,ultimo_relleno,False,207220,9199,1.0320536,0.65824056,-56.789734
+TFT_v5_Helio_foF2,foF2,Zero-shot,todas,ultimo_relleno,True,17529,1151,0.91384405,0.63494617,-43.924652
+TFT_v5_Helio_hF2,hF2,Entrenamiento,GRAH,frac_relleno_target,0,16852,706,20.77053,26.4824,21.568548
+TFT_v5_Helio_hF2,hF2,Entrenamiento,GRAH,frac_relleno_target,0-5 %,28817,1274,19.485222,26.966154,27.741932
+TFT_v5_Helio_hF2,hF2,Entrenamiento,GRAH,frac_relleno_target,5-15 %,30848,1536,20.193003,28.457972,29.04272
+TFT_v5_Helio_hF2,hF2,Entrenamiento,GRAH,frac_relleno_target,15-30 %,6004,367,21.70349,30.398636,28.603739
+TFT_v5_Helio_hF2,hF2,Entrenamiento,GRAH,frac_relleno_target,> 30 %,23511,3027,19.79012,27.436344,27.868961
+TFT_v5_Helio_hF2,hF2,Entrenamiento,GRAH,ultimo_relleno,False,84655,4634,20.038237,27.377916,26.808756
+TFT_v5_Helio_hF2,hF2,Entrenamiento,GRAH,ultimo_relleno,True,21377,2276,20.288185,28.588133,29.032845
+TFT_v5_Helio_hF2,hF2,Entrenamiento,JICA,frac_relleno_target,0,235,10,22.931648,32.7,29.872639
+TFT_v5_Helio_hF2,hF2,Entrenamiento,JICA,frac_relleno_target,0-5 %,6635,292,26.460672,34.634167,23.599512
+TFT_v5_Helio_hF2,hF2,Entrenamiento,JICA,frac_relleno_target,5-15 %,22839,1156,26.051327,34.11363,23.63367
+TFT_v5_Helio_hF2,hF2,Entrenamiento,JICA,frac_relleno_target,15-30 %,18028,1189,23.428595,30.327883,22.748995
+TFT_v5_Helio_hF2,hF2,Entrenamiento,JICA,frac_relleno_target,> 30 %,7023,608,22.150665,28.200455,21.452808
+TFT_v5_Helio_hF2,hF2,Entrenamiento,JICA,ultimo_relleno,False,47165,2609,25.304554,33.139572,23.642487
+TFT_v5_Helio_hF2,hF2,Entrenamiento,JICA,ultimo_relleno,True,7595,646,21.117485,26.119564,19.150698
+TFT_v5_Helio_hF2,hF2,Entrenamiento,MILL,frac_relleno_target,0,3959,167,15.155167,20.10101,24.604946
+TFT_v5_Helio_hF2,hF2,Entrenamiento,MILL,frac_relleno_target,0-5 %,25858,1144,17.22243,22.565847,23.679226
+TFT_v5_Helio_hF2,hF2,Entrenamiento,MILL,frac_relleno_target,5-15 %,40612,2099,20.156572,27.741104,27.340412
+TFT_v5_Helio_hF2,hF2,Entrenamiento,MILL,frac_relleno_target,15-30 %,36930,2383,20.671328,29.002176,28.724909
+TFT_v5_Helio_hF2,hF2,Entrenamiento,MILL,frac_relleno_target,> 30 %,4943,431,25.094141,37.50629,33.093513
+TFT_v5_Helio_hF2,hF2,Entrenamiento,MILL,ultimo_relleno,False,99814,5340,19.215645,26.440557,27.325117
+TFT_v5_Helio_hF2,hF2,Entrenamiento,MILL,ultimo_relleno,True,12488,884,23.492758,32.59253,27.919806
+TFT_v5_Helio_hF2,hF2,Entrenamiento,todas,frac_relleno_target,0,21046,883,19.738346,25.351412,22.141039
+TFT_v5_Helio_hF2,hF2,Entrenamiento,todas,frac_relleno_target,0-5 %,61310,2665,19.285757,25.940128,25.652807
+TFT_v5_Helio_hF2,hF2,Entrenamiento,todas,frac_relleno_target,5-15 %,94299,4484,21.596186,29.519024,26.83977
+TFT_v5_Helio_hF2,hF2,Entrenamiento,todas,frac_relleno_target,15-30 %,60962,3924,21.588377,29.531755,26.897753
+TFT_v5_Helio_hF2,hF2,Entrenamiento,todas,frac_relleno_target,> 30 %,35477,3924,20.99642,28.990648,27.575195
+TFT_v5_Helio_hF2,hF2,Entrenamiento,todas,ultimo_relleno,False,231634,11361,20.756092,28.147179,26.258713
+TFT_v5_Helio_hF2,hF2,Entrenamiento,todas,ultimo_relleno,True,41460,3669,21.405338,29.342068,27.048975
+TFT_v5_Helio_hF2,hF2,Zero-shot,EGLI,frac_relleno_target,0,430,18,10.768902,12.300233,12.44961
+TFT_v5_Helio_hF2,hF2,Zero-shot,EGLI,frac_relleno_target,0-5 %,11020,489,16.149643,18.80637,14.126741
+TFT_v5_Helio_hF2,hF2,Zero-shot,EGLI,frac_relleno_target,5-15 %,53150,2728,21.443773,26.15712,18.019367
+TFT_v5_Helio_hF2,hF2,Zero-shot,EGLI,frac_relleno_target,15-30 %,27812,1703,22.19551,27.411776,19.029284
+TFT_v5_Helio_hF2,hF2,Zero-shot,EGLI,frac_relleno_target,> 30 %,3678,324,27.672186,34.607475,20.039856
+TFT_v5_Helio_hF2,hF2,Zero-shot,EGLI,ultimo_relleno,False,85094,4523,20.73228,25.610313,19.047142
+TFT_v5_Helio_hF2,hF2,Zero-shot,EGLI,ultimo_relleno,True,10996,739,25.211275,28.479876,11.47688
+TFT_v5_Helio_hF2,hF2,Zero-shot,PRUH,frac_relleno_target,0,18782,789,32.5211,26.81678,-21.271456
+TFT_v5_Helio_hF2,hF2,Zero-shot,PRUH,frac_relleno_target,0-5 %,55647,2436,34.773293,32.551556,-6.825292
+TFT_v5_Helio_hF2,hF2,Zero-shot,PRUH,frac_relleno_target,5-15 %,42837,2121,29.542076,26.963133,-9.564697
+TFT_v5_Helio_hF2,hF2,Zero-shot,PRUH,frac_relleno_target,15-30 %,8372,537,33.630627,34.305195,1.9663751
+TFT_v5_Helio_hF2,hF2,Zero-shot,PRUH,frac_relleno_target,> 30 %,2208,235,42.14812,50.817028,17.059057
+TFT_v5_Helio_hF2,hF2,Zero-shot,PRUH,ultimo_relleno,False,120877,5666,32.469257,30.085964,-7.9216123
+TFT_v5_Helio_hF2,hF2,Zero-shot,PRUH,ultimo_relleno,True,6969,452,37.475544,33.40435,-12.187613
+TFT_v5_Helio_hF2,hF2,Zero-shot,todas,frac_relleno_target,0,19212,807,32.034245,26.491873,-20.921028
+TFT_v5_Helio_hF2,hF2,Zero-shot,todas,frac_relleno_target,0-5 %,66667,2871,31.694822,30.279488,-4.674232
+TFT_v5_Helio_hF2,hF2,Zero-shot,todas,frac_relleno_target,5-15 %,95987,4396,25.057875,26.516825,5.50198
+TFT_v5_Helio_hF2,hF2,Zero-shot,todas,frac_relleno_target,15-30 %,36184,2181,24.841288,29.006725,14.360249
+TFT_v5_Helio_hF2,hF2,Zero-shot,todas,frac_relleno_target,> 30 %,5886,559,33.102505,40.688126,18.643326
+TFT_v5_Helio_hF2,hF2,Zero-shot,todas,ultimo_relleno,False,205971,9169,27.620289,28.23691,2.1837413
+TFT_v5_Helio_hF2,hF2,Zero-shot,todas,ultimo_relleno,True,17965,1182,29.968842,30.390182,1.3864398
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,GRAH,frac_relleno_target,0,16775,702,14.946549,19.885855,24.838287
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,GRAH,frac_relleno_target,0-5 %,30142,1332,15.500144,20.824768,25.568707
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,GRAH,frac_relleno_target,5-15 %,29861,1486,15.149212,20.888367,27.475363
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,GRAH,frac_relleno_target,15-30 %,6000,367,16.236885,22.077784,26.455997
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,GRAH,frac_relleno_target,> 30 %,23158,3036,14.889663,20.218641,26.356756
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,GRAH,ultimo_relleno,False,85039,4646,15.301061,20.722363,26.161598
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,GRAH,ultimo_relleno,True,20897,2277,14.899442,20.266727,26.483238
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,JICA,frac_relleno_target,0,235,10,25.196764,28.84766,12.655777
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,JICA,frac_relleno_target,0-5 %,6973,307,26.395006,34.447483,23.376095
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,JICA,frac_relleno_target,5-15 %,21729,1101,24.663465,32.49967,24.11164
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,JICA,frac_relleno_target,15-30 %,18884,1240,24.310736,31.937778,23.880941
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,JICA,frac_relleno_target,> 30 %,6997,610,23.23757,29.005516,19.885689
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,JICA,ultimo_relleno,False,47216,2617,24.834137,32.741726,24.15141
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,JICA,ultimo_relleno,True,7602,651,23.01955,28.05813,17.957645
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,MILL,frac_relleno_target,0,4082,172,14.487187,18.518595,21.769512
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,MILL,frac_relleno_target,0-5 %,27218,1199,15.565257,20.652985,24.634344
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,MILL,frac_relleno_target,5-15 %,39582,2044,16.393766,22.145227,25.971561
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,MILL,frac_relleno_target,15-30 %,37160,2399,16.642618,22.905996,27.343834
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,MILL,frac_relleno_target,> 30 %,4726,424,17.692972,24.256392,27.058517
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,MILL,ultimo_relleno,False,100394,5357,15.875127,21.556677,26.356333
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,MILL,ultimo_relleno,True,12374,881,19.393816,25.532553,24.042786
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,todas,frac_relleno_target,0,21092,884,14.971852,19.721094,24.08204
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,todas,frac_relleno_target,0-5 %,64333,2786,16.708576,22.228645,24.83313
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,todas,frac_relleno_target,5-15 %,91172,4343,17.95706,24.201345,25.801395
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,todas,frac_relleno_target,15-30 %,62044,3989,18.937286,25.574858,25.9535
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,todas,frac_relleno_target,> 30 %,34881,3982,16.944038,22.528328,24.787855
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,todas,ultimo_relleno,False,232649,11591,17.483519,23.521715,25.67073
+TFT_v5_Helio_hmF2,hmF2,Entrenamiento,todas,ultimo_relleno,True,40873,3721,17.770346,23.310045,23.76529
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,EGLI,frac_relleno_target,0,430,18,18.178534,19.27093,5.668622
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,EGLI,frac_relleno_target,0-5 %,11683,518,22.391338,24.54011,8.756161
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,EGLI,frac_relleno_target,5-15 %,53170,2726,18.553719,20.564817,9.779316
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,EGLI,frac_relleno_target,15-30 %,27521,1687,18.092375,20.699652,12.595755
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,EGLI,frac_relleno_target,> 30 %,3990,346,19.43077,21.44188,9.379345
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,EGLI,ultimo_relleno,False,85808,4557,18.638292,20.849932,10.607415
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,EGLI,ultimo_relleno,True,10986,738,21.122362,23.171062,8.841634
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,PRUH,frac_relleno_target,0,19727,828,32.661945,21.509764,-51.847065
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,PRUH,frac_relleno_target,0-5 %,55286,2418,31.116793,21.78929,-42.807747
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,PRUH,frac_relleno_target,5-15 %,42547,2106,30.085056,19.813616,-51.840317
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,PRUH,frac_relleno_target,15-30 %,8317,533,32.621296,22.143166,-47.319923
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,PRUH,frac_relleno_target,> 30 %,2210,233,35.054493,26.540451,-32.079494
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,PRUH,ultimo_relleno,False,121252,5673,30.898142,21.133934,-46.20156
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,PRUH,ultimo_relleno,True,6835,445,36.136726,22.276957,-62.21572
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,todas,frac_relleno_target,0,20157,846,32.352978,21.462004,-50.74538
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,todas,frac_relleno_target,0-5 %,66969,2897,29.594603,22.269178,-32.894897
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,todas,frac_relleno_target,5-15 %,95717,4391,23.679495,20.2309,-17.046177
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,todas,frac_relleno_target,15-30 %,35838,2164,21.464132,21.034653,-2.041769
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,todas,frac_relleno_target,> 30 %,6200,579,24.999872,23.259274,-7.4834585
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,todas,ultimo_relleno,False,207060,9208,25.817518,21.01624,-22.845566
+TFT_v5_Helio_hmF2,hmF2,Zero-shot,todas,ultimo_relleno,True,17821,1174,26.880917,22.828142,-17.75341
