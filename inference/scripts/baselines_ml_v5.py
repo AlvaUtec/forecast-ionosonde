@@ -37,12 +37,16 @@ p.add_argument('--asignacion', default='inference/results_v4/fase0/striping/asig
 p.add_argument('--data_dir', default='TFT_Chunks_v5')
 p.add_argument('--helio_dir', default='TFT_Chunks_v5_Helio')
 p.add_argument('--tft', default=None, help='modelo TFT contra el que se compara (por defecto el de la variante)')
+p.add_argument('--hora_local', action='store_true',
+               help='hora solar local (UT + longitud/15) en vez de hora UT como atributo de calendario, como el TFT LST')
+p.add_argument('--zero_shot_all', action='store_true', help='evalúa en las 21 estaciones (18 zero-shot)')
+p.add_argument('--out_tag', default='', help='sufijo de la carpeta de salida (p. ej. _lst21)')
 p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
 args = p.parse_args()
 os.chdir(args.base_dir)
 T, L, H = args.target, args.context, args.horizon
 TFT = args.tft or DV.nombre_modelo(T, args.variant, horizon=H)
-OUT = os.path.join('inference', 'results_v5', 'baselines_ml', f'{T}_{args.variant}'); os.makedirs(OUT, exist_ok=True)
+OUT = os.path.join('inference', 'results_v5', 'baselines_ml', f'{T}_{args.variant}{args.out_tag}'); os.makedirs(OUT, exist_ok=True)
 t0 = time.time()
 G = DV.grilla(args.asignacion, B=81, context=L, horizon=H)
 cols = DV.columnas(T, args.variant)
@@ -110,7 +114,10 @@ def construir(stations, splits, stride):
 def con_tiempo(X, TI, P24, h):
     t = pd.DatetimeIndex(TI[:, h - 1])
     Z = X.copy()
-    Z['hora_sin'] = np.sin(2 * np.pi * t.hour / 24); Z['hora_cos'] = np.cos(2 * np.pi * t.hour / 24)
+    hh = t.hour + t.minute / 60.0
+    if args.hora_local:
+        hh = (hh + X['Longitude'].to_numpy() / 15.0) % 24.0
+    Z['hora_sin'] = np.sin(2 * np.pi * hh / 24); Z['hora_cos'] = np.cos(2 * np.pi * hh / 24)
     Z['doy_sin'] = np.sin(2 * np.pi * t.dayofyear / 365.25); Z['doy_cos'] = np.cos(2 * np.pi * t.dayofyear / 365.25)
     Z['y_24h_antes'] = P24[:, h - 1]
     return Z
@@ -119,7 +126,8 @@ def con_tiempo(X, TI, P24, h):
 est = DV.leer_config(TFT).get('train_stations', DV.ST_TRAIN)
 Xtr, Ytr, Otr, Ptr, TItr, _ = construir(est, ('train',), args.stride_train)
 Xva, Yva, Ova, Pva, TIva, _ = construir(est, ('val',), args.stride_val)
-evals = list(est) + [s for s in DV.ST_EVAL if s not in est]
+todas = sorted(d for d in os.listdir(args.data_dir) if os.path.isdir(os.path.join(args.data_dir, d)))
+evals = list(est) + [s for s in (todas if args.zero_shot_all else DV.ST_EVAL) if s not in est]
 Xte, Yte, Ote, Pte, TIte, Mte = construir(evals, ('test', 'test_futuro'), H)
 print(f'{T} {args.variant}: train {len(Xtr):,} orígenes, val {len(Xva):,}, prueba {len(Xte):,}; {Xtr.shape[1] + 5} atributos; {GBM} '
       f'({time.time() - t0:.0f}s)', flush=True)
