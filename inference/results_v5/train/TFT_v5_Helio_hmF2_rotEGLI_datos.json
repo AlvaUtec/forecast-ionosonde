@@ -1,0 +1,157 @@
+{
+ "name": "TFT_v5_Helio_hmF2_rotEGLI",
+ "target": "hmF2",
+ "variant": "helio",
+ "sza": false,
+ "context": 288,
+ "horizon": 24,
+ "cols": {
+  "target": "hmF2",
+  "past": [
+   "foF2",
+   "hF2",
+   "yF2",
+   "m_hmF2",
+   "m_foF2",
+   "m_hF2",
+   "m_yF2",
+   "Kp_prev",
+   "F107P_prev",
+   "Dst_prev",
+   "SN_prev"
+  ],
+  "future": [],
+  "static": [
+   "Latitude",
+   "Longitude",
+   "QD_Lat"
+  ]
+ },
+ "chequeos": {
+  "pesos_mal_asignados": 0,
+  "pasos_fuera_de_su_conjunto": 0,
+  "distancia_min_eval_a_train": 792.0,
+  "embargo": 792,
+  "violaciones_fuga": 0,
+  "forzantes_en_entrada": [
+   "Kp_prev",
+   "F107P_prev",
+   "Dst_prev",
+   "SN_prev"
+  ]
+ },
+ "ventanas_train": {
+  "EGLI": 369981,
+  "JICA": 302979,
+  "GRAH": 382766
+ },
+ "ventanas_val": {
+  "EGLI": 87285,
+  "JICA": 59948,
+  "GRAH": 86569
+ },
+ "val_subconjunto": [
+  {
+   "station": "EGLI",
+   "actividad": "alta",
+   "disponibles": 25510,
+   "elegidas": 3000
+  },
+  {
+   "station": "EGLI",
+   "actividad": "baja",
+   "disponibles": 32954,
+   "elegidas": 3000
+  },
+  {
+   "station": "EGLI",
+   "actividad": "moderada",
+   "disponibles": 28819,
+   "elegidas": 3000
+  },
+  {
+   "station": "GRAH",
+   "actividad": "alta",
+   "disponibles": 32879,
+   "elegidas": 3000
+  },
+  {
+   "station": "GRAH",
+   "actividad": "baja",
+   "disponibles": 31628,
+   "elegidas": 3000
+  },
+  {
+   "station": "GRAH",
+   "actividad": "moderada",
+   "disponibles": 22061,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "alta",
+   "disponibles": 19233,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "baja",
+   "disponibles": 19472,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "moderada",
+   "disponibles": 21239,
+   "elegidas": 3000
+  }
+ ],
+ "series": {
+  "train": 524,
+  "val": 131,
+  "test": 129,
+  "test_futuro": 32
+ },
+ "t_carga_s": 10.0,
+ "config": {
+  "name": "TFT_v5_Helio_hmF2_rotEGLI",
+  "target": "hmF2",
+  "variant": "helio",
+  "sza": false,
+  "hora_local": false,
+  "horizon": 24,
+  "context": 288,
+  "train_stations": [
+   "EGLI",
+   "JICA",
+   "GRAH"
+  ],
+  "seed": 42,
+  "hidden": 64,
+  "dropout": 0.1,
+  "lr": 0.001,
+  "cols": {
+   "target": "hmF2",
+   "past": [
+    "foF2",
+    "hF2",
+    "yF2",
+    "m_hmF2",
+    "m_foF2",
+    "m_hF2",
+    "m_yF2",
+    "Kp_prev",
+    "F107P_prev",
+    "Dst_prev",
+    "SN_prev"
+   ],
+   "future": [],
+   "static": [
+    "Latitude",
+    "Longitude",
+    "QD_Lat"
+   ]
+  },
+  "val_windows": 27000
+ }
+}
