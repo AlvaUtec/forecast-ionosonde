@@ -43,6 +43,9 @@ p.add_argument('--min_obs', type=float, default=0.5)
 p.add_argument('--stations', nargs='*', default=None, help='por defecto: las de entrenamiento del modelo + MILL JICA GRAH PRUH EGLI')
 p.add_argument('--name', default=None, help='modelo por nombre; variante, SZA, hora local, horizonte y estaciones salen de su config')
 p.add_argument('--bins_h', type=int, default=0, help='bandas de horizonte de este ancho en pasos (0 = las de siempre)')
+p.add_argument('--solo_intervalo', action='store_true',
+               help='solo ablación de una variable a la vez con interval score 80 %% y MAE, por estación y por régimen (tormenta = '
+                    'Kp >= 5 en algún paso del horizonte); sin coaliciones. Responde qué forzante lleva la ganancia del intervalo')
 p.add_argument('--batch', type=int, default=2048)
 p.add_argument('--emparejado', action='store_true', help='contraste 6 h vs 24 h: mismos orígenes (regla de 24 h, chunks apto_24h)')
 p.add_argument('--n_boot', type=int, default=500)
@@ -59,7 +62,7 @@ if args.name:
 EST = list(CFG.get('train_stations', DV.ST_TRAIN))
 if args.stations is None:
     args.stations = EST + [s for s in DV.ST_EVAL if s not in EST]
-SUF = ('_emparejado' if args.emparejado else '') + (f'_bins{args.bins_h}' if args.bins_h else '')
+SUF = ('_emparejado' if args.emparejado else '') + (f'_bins{args.bins_h}' if args.bins_h else '') + ('_intervalo' if args.solo_intervalo else '')
 OUT = os.path.join('inference', 'results_v5', 'ablacion', NAME + SUF); os.makedirs(OUT, exist_ok=True)
 t0 = time.time()
 cols = DV.columnas(args.target, args.variant, args.sza, hora_local=CFG.get('hora_local', False))
@@ -130,10 +133,54 @@ def errores(q):
     return np.where(A['obs'], e, np.nan)
 
 
+def intervalo(q):
+    """Interval score del [q0.10, q0.90] por paso (menor es mejor), NaN fuera de lo observado."""
+    y = A['y']; lo, hi = q[:, :, 0], q[:, :, 2]
+    w = (hi - lo) + 10.0 * (np.clip(lo - y, 0, None) + np.clip(y - hi, 0, None))
+    return np.where(A['obs'], w.astype(np.float32), np.nan)
+
+
 # ── coaliciones (subconjuntos de grupos INTACTOS) ───────────────────────────────
 E = {}
 q_full = EL.predecir(model, sc_t, A, batch=args.batch, H=H)
 E_full = errores(q_full)
+if args.solo_intervalo:
+    kp = np.array([v['w']['Kp'].to_numpy()[L:] for v in V]); meta['tormenta'] = np.nanmax(kp, 1) >= 5.0
+    VARS = ['forzantes'] + [f'var:{c}' for c in past if c in DV.HELIO_CAUSAL]
+    I_full = intervalo(q_full); EVI, EVM = {}, {}
+    for v in VARS:
+        qs = [EL.predecir(model, sc_t, A, *entradas({v}, k), batch=args.batch, H=H) for k in range(K)]
+        EVI[v] = np.stack([intervalo(q) for q in qs]); EVM[v] = np.stack([errores(q) for q in qs])
+        print(f'  {v}: listo ({time.time() - t0:.0f}s)', flush=True)
+    rows = []
+    for fu in ['bloques', 'futuro', 'ambas']:
+        mf = np.ones(n, bool) if fu == 'ambas' else (meta.fuente == fu).to_numpy()
+        for st in ['todas'] + sorted(meta.station.unique()):
+            ms = mf & (np.ones(n, bool) if st == 'todas' else (meta.station == st).to_numpy())
+            ge = 'todas' if st == 'todas' else ('Entrenamiento' if st in EST else 'Zero-shot')
+            for reg in ['todos', 'tormenta', 'calma']:
+                mr = ms & (np.ones(n, bool) if reg == 'todos' else (meta.tormenta.to_numpy() == (reg == 'tormenta')))
+                if A['obs'][mr].sum() < 200:
+                    continue
+                i0 = np.nanmean(I_full[mr]); m0 = np.nanmean(np.abs(E_full[mr]))
+                for v in VARS:
+                    di = [100 * (np.nanmean(EVI[v][k][mr]) / i0 - 1) for k in range(K)]
+                    dm = [100 * (np.nanmean(np.abs(EVM[v][k][mr])) / m0 - 1) for k in range(K)]
+                    rows.append(dict(fuente=fu, grupo=ge, station=st, regimen=reg, n_ventanas=int(mr.sum()),
+                                     variable=v.replace('var:', ''), IS_completo=i0, MAE_completo=m0,
+                                     delta_IS_pct=float(np.mean(di)), se_IS=float(np.std(di, ddof=1) / math.sqrt(K)) if K > 1 else np.nan,
+                                     delta_MAE_pct=float(np.mean(dm)), se_MAE=float(np.std(dm, ddof=1) / math.sqrt(K)) if K > 1 else np.nan))
+    R_ = pd.DataFrame(rows); R_.to_csv(os.path.join(OUT, 'por_variable_intervalo.csv'), index=False)
+    meta.to_csv(os.path.join(OUT, 'ventanas.csv'), index=False)
+    md = [f'# Qué forzante lleva la ganancia del intervalo — {NAME} (checkpoint {ck})\n',
+          'delta_IS_pct = cambio porcentual del interval score 80 % al barajar esa entrada (positivo = el intervalo empeora sin '
+          f'ella, o sea la entrada ayuda). {K} permutaciones; tormenta = Kp >= 5 en algún paso del horizonte. Solo observados.\n',
+          '## Por régimen, todas las estaciones\n',
+          DV.tabla_md(R_[(R_.station == 'todas')][['fuente', 'regimen', 'variable', 'n_ventanas', 'delta_IS_pct', 'se_IS', 'delta_MAE_pct', 'se_MAE']], 2) + '\n',
+          '## En tormenta, por estación\n',
+          DV.tabla_md(R_[(R_.regimen == 'tormenta') & (R_.station != 'todas') & (R_.fuente == 'ambas')][['station', 'grupo', 'variable', 'n_ventanas', 'delta_IS_pct', 'se_IS', 'delta_MAE_pct']], 2) + '\n']
+    open(os.path.join(OUT, 'resumen.md'), 'w', encoding='utf-8').write('\n'.join(md))
+    print(f'[DONE] {OUT} ({time.time() - t0:.0f}s)'); sys.exit(0)
 coal = [frozenset(c) for r in range(len(GRUPOS) + 1) for c in itertools.combinations(GRUPOS, r)]
 for c in coal:
     if len(c) == len(GRUPOS):

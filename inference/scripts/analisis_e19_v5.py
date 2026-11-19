@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import datos_v5 as DV
 
 p = argparse.ArgumentParser()
-p.add_argument('--partes', nargs='*', default=['lineas_base', 'habilidad', 'pareado', 'fase', 'calibracion', 'shapley', 'zeroshot'])
+p.add_argument('--partes', nargs='*', default=['lineas_base', 'habilidad', 'pareado', 'fase', 'calibracion', 'shapley', 'zeroshot', 'lgbm'])
 p.add_argument('--n_boot', type=int, default=400)
 p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
 args = p.parse_args()
@@ -127,13 +127,15 @@ if 'pareado' in args.partes:
             if m not in cache:
                 cache[m] = metricas_fila(m)
         d = cache[a].merge(cache[b][K + ['ae', 'pin', 'wis', 'cub', 'an']], on=K, suffixes=('_a', '_b'))
-        for (s, g), x0 in d.groupby(['set', 'grupo']):
+        ambitos = [((s, g, 'todas'), x) for (s, g), x in d.groupby(['set', 'grupo'])] + \
+                  [((s, g, st), x) for (s, g, st), x in d.groupby(['set', 'grupo', 'station'])]
+        for (s, g, st), x0 in ambitos:
             for reg in ['todos', 'calma', 'tormenta']:
                 x = x0 if reg == 'todos' else x0[x0.regimen == reg]
                 if len(x) < 100:
                     continue
                 D = x.groupby('dia')[[f'{c}_{t}' for c in ['ae', 'pin', 'wis', 'cub', 'an'] for t in 'ab']].sum(); nd = x.groupby('dia').size()
-                row = dict(comparacion=nom, modelo_a=a, modelo_b=b, target=target_de(a), set=s, grupo=g, regimen=reg, n=len(x), n_dias=len(D))
+                row = dict(comparacion=nom, modelo_a=a, modelo_b=b, target=target_de(a), set=s, grupo=g, station=st, regimen=reg, n=len(x), n_dias=len(D))
                 for c, nc in [('ae', 'MAE'), ('pin', 'pinball'), ('wis', 'interval_score')]:
                     e, lo, hi = boot_dias(D, f'{c}_b', f'{c}_a')
                     row.update({f'mejora_{nc}_%': e, f'mejora_{nc}_lo': lo, f'mejora_{nc}_hi': hi})
@@ -144,6 +146,39 @@ if 'pareado' in args.partes:
                            dancho_pct=100 * (D.an_b.sum() / D.an_a.sum() - 1))
                 R.append(row)
     guardar(pd.DataFrame(R), 'pareado.csv')
+
+# ── 3b. LightGBM y Ridge contra cada TFT (semillas incluidas), mismas filas ───
+if 'lgbm' in args.partes:
+    R = []
+    for t in ('hmF2', 'hF2', 'foF2'):
+        f = os.path.join('inference', 'results_v5', 'baselines_ml', f'{t}_helio', 'predicciones.parquet')
+        if not os.path.exists(f):
+            continue
+        B = pd.read_parquet(f, columns=K + ['y', 'obs', 'gbm_q50', 'ridge_q50', 'gbm_q10', 'gbm_q90'])
+        B = B[B.obs].drop(columns='obs')
+        for m in [x for x in MODELOS if x.startswith(('TFT_v5_Base_' + t, 'TFT_v5_Helio_' + t)) and not x.endswith(('_zs18', '_kpactual'))
+                  and ('_s4' in x or x in (f'TFT_v5_Base_{t}', f'TFT_v5_Helio_{t}'))]:
+            d = cargar(m, K + ['obs', 'y', 'q50', 'q10', 'q90', 'set', 'grupo', 'regimen', 'dia']).drop(columns=['obs', 'y'])
+            d = d.merge(B, on=K)
+            d['ae_t'] = (d.y - d.q50).abs(); d['ae_g'] = (d.y - d.gbm_q50).abs(); d['ae_r'] = (d.y - d.ridge_q50).abs()
+            d['wis_t'] = (d.q90 - d.q10) + 10 * ((d.q10 - d.y).clip(lower=0) + (d.y - d.q90).clip(lower=0))
+            d['wis_g'] = (d.gbm_q90 - d.gbm_q10) + 10 * ((d.gbm_q10 - d.y).clip(lower=0) + (d.y - d.gbm_q90).clip(lower=0))
+            ambitos = [((s, g, 'todas'), x) for (s, g), x in d.groupby(['set', 'grupo'])] + \
+                      [((s, g, st), x) for (s, g, st), x in d.groupby(['set', 'grupo', 'station'])]
+            for (s, g, st), x0 in ambitos:
+                for reg in ['todos', 'tormenta']:
+                    x = x0 if reg == 'todos' else x0[x0.regimen == reg]
+                    if len(x) < 100:
+                        continue
+                    D = x.groupby('dia')[['ae_t', 'ae_g', 'ae_r', 'wis_t', 'wis_g']].sum()
+                    row = dict(tft=m, target=t, set=s, grupo=g, station=st, regimen=reg, n=len(x), MAE_TFT=x.ae_t.mean(),
+                               MAE_LightGBM=x.ae_g.mean(), MAE_Ridge=x.ae_r.mean())
+                    for num, den, nom in [('ae_g', 'ae_t', 'LightGBM_mejor_que_TFT_MAE_%'), ('ae_r', 'ae_t', 'Ridge_mejor_que_TFT_MAE_%'),
+                                          ('wis_g', 'wis_t', 'LightGBM_mejor_que_TFT_IS_%')]:
+                        e, lo, hi = boot_dias(D, num, den)
+                        row.update({nom: e, nom + '_lo': lo, nom + '_hi': hi})
+                    R.append(row)
+    guardar(pd.DataFrame(R), 'lgbm_vs_tft.csv')
 
 # ── 4. fase diaria ────────────────────────────────────────────────────────────
 if 'fase' in args.partes:
