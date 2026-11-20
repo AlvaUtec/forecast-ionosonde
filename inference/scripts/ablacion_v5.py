@@ -46,6 +46,9 @@ p.add_argument('--bins_h', type=int, default=0, help='bandas de horizonte de est
 p.add_argument('--solo_intervalo', action='store_true',
                help='solo ablación de una variable a la vez con interval score 80 %% y MAE, por estación y por régimen (tormenta = '
                     'Kp >= 5 en algún paso del horizonte); sin coaliciones. Responde qué forzante lleva la ganancia del intervalo')
+p.add_argument('--grupo_reloj', action='store_true',
+               help='las covariables futuras (lst_sin/lst_cos o cosSZA) forman su propio grupo "reloj" en vez de ir con geografía; '
+                    'asi la fraccion de geografia (solo coordenadas) es comparable con la del modelo con hora UT (A3)')
 p.add_argument('--batch', type=int, default=2048)
 p.add_argument('--emparejado', action='store_true', help='contraste 6 h vs 24 h: mismos orígenes (regla de 24 h, chunks apto_24h)')
 p.add_argument('--n_boot', type=int, default=500)
@@ -62,7 +65,8 @@ if args.name:
 EST = list(CFG.get('train_stations', DV.ST_TRAIN))
 if args.stations is None:
     args.stations = EST + [s for s in DV.ST_EVAL if s not in EST]
-SUF = ('_emparejado' if args.emparejado else '') + (f'_bins{args.bins_h}' if args.bins_h else '') + ('_intervalo' if args.solo_intervalo else '')
+SUF = ('_emparejado' if args.emparejado else '') + (f'_bins{args.bins_h}' if args.bins_h else '') + ('_intervalo' if args.solo_intervalo else '') \
+    + ('_reloj' if args.grupo_reloj else '')
 OUT = os.path.join('inference', 'results_v5', 'ablacion', NAME + SUF); os.makedirs(OUT, exist_ok=True)
 t0 = time.time()
 cols = DV.columnas(args.target, args.variant, args.sza, hora_local=CFG.get('hora_local', False))
@@ -81,7 +85,9 @@ past = list(cols['past'])
 idx_otros = [j for j, c in enumerate(past) if not c.startswith('m_') and c not in DV.HELIO_CAUSAL]
 idx_band = [j for j, c in enumerate(past) if c.startswith('m_')]
 idx_forz = [j for j, c in enumerate(past) if c in DV.HELIO_CAUSAL]
-GRUPOS = ['historia', 'otros_iono', 'banderas'] + (['forzantes'] if idx_forz else []) + ['geografia']
+if args.grupo_reloj and not cols['future']:
+    raise SystemExit('--grupo_reloj solo tiene sentido en modelos con covariables futuras (LST o SZA)')
+GRUPOS = ['historia', 'otros_iono', 'banderas'] + (['forzantes'] if idx_forz else []) + ['geografia'] + (['reloj'] if args.grupo_reloj else [])
 STATIC_TR = {}
 for st in EST:
     m_ = meta.station == st
@@ -119,8 +125,9 @@ def entradas(barajar, k):
             P[:, :L, j] = A['P'][:, :L, j][fila, pk]
     if 'geografia' in barajar or 'var:estaticas' in barajar:
         S = DON[k]
-    if F is not None:                      # covariables futuras del usuario (cosSZA, hora local): van con geografía
-        jf = [j for j, c in enumerate(cols['future']) if 'geografia' in barajar or f'var:{c}' in barajar]
+    if F is not None:                      # covariables futuras del usuario (cosSZA, hora local): van con geografía, o con 'reloj' si --grupo_reloj
+        gf = 'reloj' if args.grupo_reloj else 'geografia'
+        jf = [j for j, c in enumerate(cols['future']) if gf in barajar or f'var:{c}' in barajar]
         if jf:
             F = F.copy()
             for j in jf:

@@ -48,6 +48,9 @@ def cargar_modelo(name, ckpt='bestval'):
     from ckpt_utils import resolve_bestval_ckpt, load_training_scalers
     ck = resolve_bestval_ckpt(os.path.join('checkpoints', name, 'checkpoints')) if ckpt == 'bestval' else ckpt
     m = TFTModel.load_from_checkpoint(model_name=name, work_dir='checkpoints', best=False, file_name=ck)
+    import torch
+    if not torch.cuda.is_available():
+        m.to_cpu()                                    # nodo sin GPU (jobs de CPU): el trainer guardado pedía 'gpu'
     sc_t, sc_p = load_training_scalers('checkpoints', name)
     return m, sc_t, sc_p, ck
 
