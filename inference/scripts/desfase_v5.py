@@ -36,6 +36,7 @@ p.add_argument('--batch', type=int, default=2048)
 p.add_argument('--n_boot', type=int, default=500)
 p.add_argument('--seed', type=int, default=7)
 p.add_argument('--asignacion', default='inference/results_v4/fase0/striping/asignacion_B81.csv')
+p.add_argument('--solo_resumen', action='store_true', help='rehace resumen.csv, resumen.md y la tabla acumulada desde ventanas.parquet, sin predecir')
 p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
 args = p.parse_args(); os.chdir(args.base_dir)
 NAME = args.name; CFG = DV.leer_config(NAME)
@@ -47,19 +48,23 @@ if args.stations is None:
 OUT = os.path.join('inference', 'results_v5', 'desfase', NAME); os.makedirs(OUT, exist_ok=True)
 TAB = os.path.join('inference', 'results_v5', 'tablas'); os.makedirs(TAB, exist_ok=True)
 t0 = time.time()
-cols = DV.columnas(target, variant, CFG['sza'], hora_local=CFG.get('hora_local', False))
-G = DV.grilla(args.asignacion, B=81, context=L, horizon=H)
-model, sc_t, sc_p, ck = EL.cargar_modelo(NAME)
-V = EL.ventanas(target, G, args.stations, args.n_tercil, args.n_futuro, args.min_obs, apto_24h_only=(H == 96))
-A = EL.preparar(V, cols, sc_t, sc_p, L, H)
-n = len(V)
-meta = pd.DataFrame([{k: v[k] for k in ('station', 'fuente', 'actividad', 'origin', 'dia')} for v in V])
-meta['grupo_est'] = np.where(meta.station.isin(EST), 'Entrenamiento', 'Zero-shot')
-print(f'{NAME} ({ck}): {n} ventanas; reloj = {"LST" if CFG.get("hora_local") else ("SZA" if CFG["sza"] else "UT")} ({time.time() - t0:.0f}s)', flush=True)
-
+RELOJ = 'LST' if CFG.get('hora_local') else ('SZA' if CFG['sza'] else 'UT')
 KS = np.round(np.arange(-args.k_max, args.k_max + 1e-9, args.paso_h), 2)
 res = []
-for k in KS:
+if args.solo_resumen:
+    R = pd.read_parquet(os.path.join(OUT, 'ventanas.parquet')); KS = np.sort(R.k_h.unique()); ck = 'resumen rehecho'
+    meta = R[R.k_h == KS[0]].sort_values('window')[['station', 'fuente', 'actividad', 'origin', 'dia', 'grupo_est']].reset_index(drop=True)
+else:
+    cols = DV.columnas(target, variant, CFG['sza'], hora_local=CFG.get('hora_local', False))
+    G = DV.grilla(args.asignacion, B=81, context=L, horizon=H)
+    model, sc_t, sc_p, ck = EL.cargar_modelo(NAME)
+    V = EL.ventanas(target, G, args.stations, args.n_tercil, args.n_futuro, args.min_obs, apto_24h_only=(H == 96))
+    A = EL.preparar(V, cols, sc_t, sc_p, L, H)
+    n = len(V)
+    meta = pd.DataFrame([{k: v[k] for k in ('station', 'fuente', 'actividad', 'origin', 'dia')} for v in V])
+    meta['grupo_est'] = np.where(meta.station.isin(EST), 'Entrenamiento', 'Zero-shot')
+    print(f'{NAME} ({ck}): {n} ventanas; reloj = {RELOJ} ({time.time() - t0:.0f}s)', flush=True)
+for k in ([] if args.solo_resumen else KS):
     pasos = int(round(k * 4))                                  # 1 paso = 15 min
     A2 = dict(A); A2['tmpl'] = [(t.shift(pasos), p_.shift(pasos), (f.shift(pasos) if f is not None else None)) for t, p_, f in A['tmpl']]
     q = EL.predecir(model, sc_t, A2, batch=args.batch, H=H)
@@ -68,7 +73,8 @@ for k in KS:
     d['MAE_5_6h'] = np.nanmean(np.abs(e[:, -4:]), 1) if H == 24 else np.nanmean(np.abs(e[:, 20:24]), 1)
     d['window'] = np.arange(n); res.append(d)
     print(f'  k = {k:+.2f} h: MAE entrenamiento {d[d.grupo_est == "Entrenamiento"].MAE.mean():.3f}, zero-shot {d[d.grupo_est == "Zero-shot"].MAE.mean():.3f} ({time.time() - t0:.0f}s)', flush=True)
-R = pd.concat(res, ignore_index=True); R.to_parquet(os.path.join(OUT, 'ventanas.parquet'), index=False)
+if not args.solo_resumen:
+    R = pd.concat(res, ignore_index=True); R.to_parquet(os.path.join(OUT, 'ventanas.parquet'), index=False)
 
 # resumen: MAE(k) y degradación respecto de k = 0, pareada por ventana, IC por bootstrap de días
 rng = np.random.default_rng(args.seed)
@@ -88,15 +94,15 @@ for k in KS:
             for _ in range(args.n_boot):
                 s = np.concatenate([idx[u] for u in rng.choice(ud, len(ud), replace=True)])
                 bs.append(100 * dif.to_numpy()[s].mean() / b.to_numpy()[s].mean())
-            rows.append(dict(modelo=NAME, target=target, reloj=('LST' if CFG.get('hora_local') else ('SZA' if CFG['sza'] else 'UT')),
+            rows.append(dict(modelo=NAME, target=target, reloj=RELOJ,
                              fuente=fu, ambito=st, k_h=k, n=int(m.sum()), MAE=x.MAE.mean(), MAE_k0=b.mean(),
                              degradacion_pct=100 * dif.mean() / b.mean(), degradacion_lo=np.percentile(bs, 2.5), degradacion_hi=np.percentile(bs, 97.5),
                              MAE_0_1h=x.MAE_0_1h.mean(), MAE_5_6h=x.MAE_5_6h.mean()))
 S = pd.DataFrame(rows); S.to_csv(os.path.join(OUT, 'resumen.csv'), index=False)
-fa = os.path.join(TAB, 'desfase_artificial.csv')
-if os.path.exists(fa):
-    old = pd.read_csv(fa); old = old[old.modelo != NAME]; S = pd.concat([old, S], ignore_index=True)
-S.to_csv(fa, index=False)
+# tabla acumulada para Gráficos: se reconstruye desde los resumen.csv de todos los modelos (sin estado compartido entre jobs)
+import glob
+TODOS = pd.concat([pd.read_csv(f_) for f_ in sorted(glob.glob(os.path.join('inference', 'results_v5', 'desfase', '*', 'resumen.csv')))], ignore_index=True)
+TODOS.to_csv(os.path.join(TAB, 'desfase_artificial.csv'), index=False)
 
 # referencia: el zero-shot real contra el desfase en horas (si existe la evaluación zs18 de este modelo)
 md = [f'# Desfase artificial del reloj: {NAME} ({ck})\n', __doc__,
