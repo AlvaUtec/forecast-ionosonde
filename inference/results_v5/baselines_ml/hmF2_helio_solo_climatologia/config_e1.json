@@ -1,0 +1,13 @@
+{
+ "sin": [],
+ "solo": "climatologia",
+ "atributos": [
+  "Latitude",
+  "Longitude",
+  "QD_Lat",
+  "hora_sin",
+  "hora_cos",
+  "doy_sin",
+  "doy_cos"
+ ]
+}
