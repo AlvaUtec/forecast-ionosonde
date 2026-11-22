@@ -36,6 +36,7 @@ p.add_argument('--batch', type=int, default=2048)
 p.add_argument('--n_boot', type=int, default=500)
 p.add_argument('--seed', type=int, default=7)
 p.add_argument('--asignacion', default='inference/results_v4/fase0/striping/asignacion_B81.csv')
+p.add_argument('--out_suffix', default='', help='sufijo de la carpeta de salida (p. ej. _fino); con sufijo la tabla acumulada es desfase_artificial<sufijo>.csv')
 p.add_argument('--solo_resumen', action='store_true', help='rehace resumen.csv, resumen.md y la tabla acumulada desde ventanas.parquet, sin predecir')
 p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
 args = p.parse_args(); os.chdir(args.base_dir)
@@ -45,7 +46,7 @@ target, variant = CFG['target'], CFG['variant']
 EST = list(CFG.get('train_stations', DV.ST_TRAIN))
 if args.stations is None:
     args.stations = EST + [s for s in DV.ST_EVAL if s not in EST]
-OUT = os.path.join('inference', 'results_v5', 'desfase', NAME); os.makedirs(OUT, exist_ok=True)
+OUT = os.path.join('inference', 'results_v5', 'desfase', NAME + args.out_suffix); os.makedirs(OUT, exist_ok=True)
 TAB = os.path.join('inference', 'results_v5', 'tablas'); os.makedirs(TAB, exist_ok=True)
 t0 = time.time()
 RELOJ = 'LST' if CFG.get('hora_local') else ('SZA' if CFG['sza'] else 'UT')
@@ -101,8 +102,10 @@ for k in KS:
 S = pd.DataFrame(rows); S.to_csv(os.path.join(OUT, 'resumen.csv'), index=False)
 # tabla acumulada para Gráficos: se reconstruye desde los resumen.csv de todos los modelos (sin estado compartido entre jobs)
 import glob
-TODOS = pd.concat([pd.read_csv(f_) for f_ in sorted(glob.glob(os.path.join('inference', 'results_v5', 'desfase', '*', 'resumen.csv')))], ignore_index=True)
-TODOS.to_csv(os.path.join(TAB, 'desfase_artificial.csv'), index=False)
+dirs = [d for d in sorted(glob.glob(os.path.join('inference', 'results_v5', 'desfase', '*'))) if os.path.getsize(os.path.join(d, 'resumen.csv')) > 0 if os.path.exists(os.path.join(d, 'resumen.csv'))
+        and (d.endswith(args.out_suffix) if args.out_suffix else not d.endswith('_fino'))]
+TODOS = pd.concat([pd.read_csv(os.path.join(d, 'resumen.csv')) for d in dirs], ignore_index=True)
+TODOS.to_csv(os.path.join(TAB, f'desfase_artificial{args.out_suffix}.csv'), index=False)
 
 # referencia: el zero-shot real contra el desfase en horas (si existe la evaluación zs18 de este modelo)
 md = [f'# Desfase artificial del reloj: {NAME} ({ck})\n', __doc__,

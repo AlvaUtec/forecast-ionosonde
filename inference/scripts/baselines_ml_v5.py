@@ -41,6 +41,10 @@ p.add_argument('--hora_local', action='store_true',
                help='hora solar local (UT + longitud/15) en vez de hora UT como atributo de calendario, como el TFT LST')
 p.add_argument('--zero_shot_all', action='store_true', help='evalúa en las 21 estaciones (18 zero-shot)')
 p.add_argument('--out_tag', default='', help='sufijo de la carpeta de salida (p. ej. _lst21)')
+p.add_argument('--sin', nargs='*', default=[], choices=['forzantes', 'estaticas', 'calendario', 'y24', 'otros_iono', 'rezagos_6h', 'medias_72h', 'banderas'],
+               help='E1: grupos de atributos que se quitan ANTES de entrenar (descomposición por reentrenamiento)')
+p.add_argument('--solo', default=None, choices=['historia', 'climatologia'],
+               help='E1: entrenar solo con la historia del target (rezagos, medias, 24 h antes, relleno) o solo con estáticas y calendario')
 p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
 args = p.parse_args()
 os.chdir(args.base_dir)
@@ -111,6 +115,30 @@ def construir(stations, splits, stride):
     return X, cat('Y'), cat('O'), cat('P24'), cat('TI'), meta
 
 
+def grupo_de(c):
+    """Grupo de atributos al que pertenece la columna c (para --sin y --solo)."""
+    if c in cols['static']: return 'estaticas'
+    if c in ('hora_sin', 'hora_cos', 'doy_sin', 'doy_cos'): return 'calendario'
+    if c == 'y_24h_antes': return 'y24'
+    if c.startswith('y_l'): return 'rezagos_6h'
+    if c.startswith('y_h'): return 'medias_72h'
+    if c in ('fill_origen', 'frac_fill_6h', 'frac_fill_72h'): return 'banderas'
+    if c in FORZ or c in ('Kp_prev_max24h', 'Dst_prev_min24h'): return 'forzantes'
+    return 'otros_iono'
+
+
+SOLO = {'historia': {'rezagos_6h', 'medias_72h', 'y24', 'banderas'}, 'climatologia': {'estaticas', 'calendario'}}
+
+
+def filtrar(Z):
+    """Quita los grupos de --sin, o deja solo los de --solo. Se aplica después de con_tiempo (la hora local usa Longitude)."""
+    if args.solo:
+        return Z[[c for c in Z.columns if grupo_de(c) in SOLO[args.solo]]]
+    if args.sin:
+        return Z[[c for c in Z.columns if grupo_de(c) not in set(args.sin)]]
+    return Z
+
+
 def con_tiempo(X, TI, P24, h):
     t = pd.DatetimeIndex(TI[:, h - 1])
     Z = X.copy()
@@ -120,7 +148,7 @@ def con_tiempo(X, TI, P24, h):
     Z['hora_sin'] = np.sin(2 * np.pi * hh / 24); Z['hora_cos'] = np.cos(2 * np.pi * hh / 24)
     Z['doy_sin'] = np.sin(2 * np.pi * t.dayofyear / 365.25); Z['doy_cos'] = np.cos(2 * np.pi * t.dayofyear / 365.25)
     Z['y_24h_antes'] = P24[:, h - 1]
-    return Z
+    return filtrar(Z)
 
 
 est = DV.leer_config(TFT).get('train_stations', DV.ST_TRAIN)
@@ -129,8 +157,12 @@ Xva, Yva, Ova, Pva, TIva, _ = construir(est, ('val',), args.stride_val)
 todas = sorted(d for d in os.listdir(args.data_dir) if os.path.isdir(os.path.join(args.data_dir, d)))
 evals = list(est) + [s for s in (todas if args.zero_shot_all else DV.ST_EVAL) if s not in est]
 Xte, Yte, Ote, Pte, TIte, Mte = construir(evals, ('test', 'test_futuro'), H)
-print(f'{T} {args.variant}: train {len(Xtr):,} orígenes, val {len(Xva):,}, prueba {len(Xte):,}; {Xtr.shape[1] + 5} atributos; {GBM} '
-      f'({time.time() - t0:.0f}s)', flush=True)
+NAT = con_tiempo(Xtr.iloc[:2], TItr[:2], Ptr[:2], 1).shape[1]
+print(f'{T} {args.variant}: train {len(Xtr):,} orígenes, val {len(Xva):,}, prueba {len(Xte):,}; {NAT} atributos'
+      + (f' (sin {args.sin})' if args.sin else '') + (f' (solo {args.solo})' if args.solo else '') + f'; {GBM} ({time.time() - t0:.0f}s)', flush=True)
+if args.sin or args.solo:
+    cfg = dict(sin=args.sin, solo=args.solo, atributos=list(con_tiempo(Xtr.iloc[:2], TItr[:2], Ptr[:2], 1).columns))
+    import json; json.dump(cfg, open(os.path.join(OUT, 'config_e1.json'), 'w'), indent=1)
 
 
 def ridge_fit(Z, y, alpha):

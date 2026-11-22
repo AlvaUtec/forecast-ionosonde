@@ -46,6 +46,10 @@ p.add_argument('--bins_h', type=int, default=0, help='bandas de horizonte de est
 p.add_argument('--solo_intervalo', action='store_true',
                help='solo ablación de una variable a la vez con interval score 80 %% y MAE, por estación y por régimen (tormenta = '
                     'Kp >= 5 en algún paso del horizonte); sin coaliciones. Responde qué forzante lleva la ganancia del intervalo')
+p.add_argument('--donante', action='store_true',
+               help='E2: en vez de permutar en el tiempo, cada entrada se reemplaza por la de OTRA ventana (K donantes al azar): '
+                    'historia (donante de la misma estación y de cualquier estación) y cada forzante; MAE e interval score por régimen. '
+                    'Mide la dependencia del NIVEL de entradas lentas (F10.7P, SN) que el barajado temporal no toca. Implica --solo_intervalo')
 p.add_argument('--grupo_reloj', action='store_true',
                help='las covariables futuras (lst_sin/lst_cos o cosSZA) forman su propio grupo "reloj" en vez de ir con geografía; '
                     'asi la fraccion de geografia (solo coordenadas) es comparable con la del modelo con hora UT (A3)')
@@ -65,7 +69,9 @@ if args.name:
 EST = list(CFG.get('train_stations', DV.ST_TRAIN))
 if args.stations is None:
     args.stations = EST + [s for s in DV.ST_EVAL if s not in EST]
-SUF = ('_emparejado' if args.emparejado else '') + (f'_bins{args.bins_h}' if args.bins_h else '') + ('_intervalo' if args.solo_intervalo else '') \
+if args.donante:
+    args.solo_intervalo = True
+SUF = ('_emparejado' if args.emparejado else '') + (f'_bins{args.bins_h}' if args.bins_h else '') + ('_donante' if args.donante else '_intervalo' if args.solo_intervalo else '') \
     + ('_reloj' if args.grupo_reloj else '')
 OUT = os.path.join('inference', 'results_v5', 'ablacion', NAME + SUF); os.makedirs(OUT, exist_ok=True)
 t0 = time.time()
@@ -106,6 +112,31 @@ for _ in range(K):
         d[i] = STATIC_TR[ops[rng.integers(len(ops))]]
     DON.append(d)
 fila = np.arange(n)[:, None]
+if args.donante:                                   # donantes: otra ventana al azar, de la misma estación o de cualquiera
+    est_v = meta.station.to_numpy(); DON_M, DON_C = [], []
+    for k_ in range(K):
+        dm = np.empty(n, int); dc = np.empty(n, int)
+        for i in range(n):
+            cand = np.where((est_v == est_v[i]) & (np.arange(n) != i))[0]; dm[i] = cand[rng.integers(len(cand))]
+            dc[i] = (i + 1 + rng.integers(n - 1)) % n
+        DON_M.append(dm); DON_C.append(dc)
+
+
+def entradas_donante(barajar, k):
+    """Como entradas(), pero cada entrada de `barajar` se toma de una ventana donante (índice DON_*[k])."""
+    T, P, F, S = A['T'], A['P'], A['F'], A['S']
+    if 'historia_misma_estacion' in barajar:
+        T = A['T'][DON_M[k]]
+    if 'historia_cualquier_estacion' in barajar:
+        T = A['T'][DON_C[k]]
+    cj = []
+    if 'forzantes' in barajar: cj += idx_forz
+    cj += [past.index(c[4:]) for c in barajar if c.startswith('var:') and c[4:] in past]
+    if cj:
+        P = P.copy()
+        for j in sorted(set(cj)):
+            P[:, :L, j] = A['P'][DON_C[k], :L, j]
+    return T, P, F, S
 
 
 def entradas(barajar, k):
@@ -154,9 +185,12 @@ E_full = errores(q_full)
 if args.solo_intervalo:
     kp = np.array([v['w']['Kp'].to_numpy()[L:] for v in V]); meta['tormenta'] = np.nanmax(kp, 1) >= 5.0
     VARS = ['forzantes'] + [f'var:{c}' for c in past if c in DV.HELIO_CAUSAL]
+    if args.donante:
+        VARS = ['historia_misma_estacion', 'historia_cualquier_estacion'] + VARS
+    ENT = entradas_donante if args.donante else entradas
     I_full = intervalo(q_full); EVI, EVM = {}, {}
     for v in VARS:
-        qs = [EL.predecir(model, sc_t, A, *entradas({v}, k), batch=args.batch, H=H) for k in range(K)]
+        qs = [EL.predecir(model, sc_t, A, *ENT({v}, k), batch=args.batch, H=H) for k in range(K)]
         EVI[v] = np.stack([intervalo(q) for q in qs]); EVM[v] = np.stack([errores(q) for q in qs])
         print(f'  {v}: listo ({time.time() - t0:.0f}s)', flush=True)
     rows = []
@@ -177,11 +211,14 @@ if args.solo_intervalo:
                                      variable=v.replace('var:', ''), IS_completo=i0, MAE_completo=m0,
                                      delta_IS_pct=float(np.mean(di)), se_IS=float(np.std(di, ddof=1) / math.sqrt(K)) if K > 1 else np.nan,
                                      delta_MAE_pct=float(np.mean(dm)), se_MAE=float(np.std(dm, ddof=1) / math.sqrt(K)) if K > 1 else np.nan))
-    R_ = pd.DataFrame(rows); R_.to_csv(os.path.join(OUT, 'por_variable_intervalo.csv'), index=False)
+    R_ = pd.DataFrame(rows); R_.to_csv(os.path.join(OUT, 'por_variable_donante.csv' if args.donante else 'por_variable_intervalo.csv'), index=False)
     meta.to_csv(os.path.join(OUT, 'ventanas.csv'), index=False)
-    md = [f'# Qué forzante lleva la ganancia del intervalo — {NAME} (checkpoint {ck})\n',
-          'delta_IS_pct = cambio porcentual del interval score 80 % al barajar esa entrada (positivo = el intervalo empeora sin '
-          f'ella, o sea la entrada ayuda). {K} permutaciones; tormenta = Kp >= 5 en algún paso del horizonte. Solo observados.\n',
+    md = [f'# {"Ablación por donante" if args.donante else "Qué forzante lleva la ganancia del intervalo"} — {NAME} (checkpoint {ck})\n',
+          ('delta = cambio porcentual del interval score 80 % y del MAE al REEMPLAZAR esa entrada por la de otra ventana al azar '
+           f'({K} donantes; historia con donante de la misma estación o de cualquier estación; forzantes con donante de cualquier ventana). '
+           'Mide la dependencia del nivel, no solo del orden temporal.' if args.donante else
+           'delta_IS_pct = cambio porcentual del interval score 80 % al barajar esa entrada (positivo = el intervalo empeora sin '
+           f'ella, o sea la entrada ayuda). {K} permutaciones') + '; tormenta = Kp >= 5 en algún paso del horizonte. Solo observados.\n',
           '## Por régimen, todas las estaciones\n',
           DV.tabla_md(R_[(R_.station == 'todas')][['fuente', 'regimen', 'variable', 'n_ventanas', 'delta_IS_pct', 'se_IS', 'delta_MAE_pct', 'se_MAE']], 2) + '\n',
           '## En tormenta, por estación\n',
