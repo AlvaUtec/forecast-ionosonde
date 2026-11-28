@@ -68,13 +68,16 @@ p.add_argument('--dropout', type=float, default=0.1)
 p.add_argument('--lr', type=float, default=1e-3)
 p.add_argument('--tag', default='', help='sufijo del nombre (obligatorio si cambian las estaciones)')
 p.add_argument('--print_name', action='store_true', help='imprime el nombre del modelo y sale (lo usa job_v5.sh)')
+p.add_argument('--arch', default='tft', choices=['tft', 'dlinear', 'nlinear', 'transformer', 'tide', 'nhits'],
+               help='E26: arquitectura de Darts con el mismo flujo (datos, pérdida cuantílica, parada). transformer y nhits no '
+                    'admiten covariables futuras ni estáticas: la hora local pasa a covariable pasada y las estáticas se ignoran')
 args = p.parse_args()
 
 L, H = args.context, args.horizon
 EST = args.train_stations or list(DV.ST_TRAIN)
 assert EST == list(DV.ST_TRAIN) or args.tag or args.name, '--train_stations distinto del trío exige --tag'
 NAME = args.name or DV.nombre_modelo(args.target, args.variant, args.sza, H, args.hora_local, args.seed, args.hidden,
-                                     args.dropout, args.lr, args.tag)
+                                     args.dropout, args.lr, args.tag, args.arch)
 if args.print_name:
     print(NAME); sys.exit(0)
 if args.smoke:
@@ -90,7 +93,7 @@ if args.smoke and os.path.exists(MODEL_DIR):
     shutil.rmtree(MODEL_DIR)
 os.makedirs(MODEL_DIR, exist_ok=True)
 
-cols = DV.columnas(args.target, args.variant, args.sza, hora_local=args.hora_local)
+cols = DV.columnas(args.target, args.variant, args.sza, hora_local=args.hora_local, arch=args.arch)
 print('=' * 70)
 print(f'TFT v5 — {NAME} | target {args.target} | contexto {L} | horizonte {H} | batch {args.batch} | seed {args.seed}')
 print(f'past: {cols["past"]}\nfuture: {cols["future"]} + codificadores hora/día del año | static: {cols["static"]}')
@@ -115,7 +118,7 @@ info = dict(name=NAME, target=args.target, variant=args.variant, sza=args.sza, c
 assert all(vv.get(s, 0) > 0 for s in EST), f'estación sin ventanas de validación: {vv}'
 CONFIG = dict(name=NAME, target=args.target, variant=args.variant, sza=args.sza, hora_local=args.hora_local, horizon=H,
               context=L, train_stations=EST, seed=args.seed, hidden=args.hidden, dropout=args.dropout, lr=args.lr,
-              cols=cols, val_windows=len(val_idx))
+              cols=cols, val_windows=len(val_idx), arch=args.arch)
 info['config'] = CONFIG
 with open(os.path.join(MODEL_DIR, 'config_v5.json'), 'w') as f:
     json.dump(CONFIG, f, indent=1)
@@ -264,7 +267,7 @@ if os.path.exists(DONE_FILE):
 ck = resolve_last_ckpt(CKPT_DIR) if os.path.isdir(CKPT_DIR) else None
 if ck:
     print(f'[+] Reanudando desde {ck}', flush=True)
-    model = TFTModel.load_from_checkpoint(model_name=NAME, work_dir=WORK_DIR, best=False, file_name=ck)
+    model = DV.clase_modelo(args.arch).load_from_checkpoint(model_name=NAME, work_dir=WORK_DIR, best=False, file_name=ck)
     tp = model.trainer_params
     cbs = [c for c in tp.get('callbacks', []) if isinstance(c, ModelCheckpoint)] or [darts_ckpt_cb()]
     if not any(getattr(c, 'filename', '') == 'ep-{epoch}' for c in cbs):
@@ -277,12 +280,20 @@ if ck:
 else:
     print('[*] Modelo desde cero.', flush=True)
     enc = ['dayofyear'] if args.hora_local else ['hour', 'dayofyear']
-    model = TFTModel(input_chunk_length=L, output_chunk_length=H, hidden_size=args.hidden, lstm_layers=2,
-                     num_attention_heads=4, dropout=args.dropout, batch_size=args.batch, n_epochs=max_ep,
-                     add_encoders={'cyclic': {'future': enc}},
-                     likelihood=QuantileRegression([0.1, 0.5, 0.9]), optimizer_kwargs={'lr': args.lr},
-                     random_state=args.seed, model_name=NAME, work_dir=WORK_DIR, save_checkpoints=True, force_reset=False,
-                     pl_trainer_kwargs={**OVR, 'callbacks': [ckpt_por_epoca(), epocas]})
+    comun = dict(input_chunk_length=L, output_chunk_length=H, batch_size=args.batch, n_epochs=max_ep,
+                 add_encoders={'cyclic': {('past' if args.arch in DV.ARCH_SIN_FUTURO else 'future'): enc}},
+                 likelihood=QuantileRegression([0.1, 0.5, 0.9]), optimizer_kwargs={'lr': args.lr},
+                 random_state=args.seed, model_name=NAME, work_dir=WORK_DIR, save_checkpoints=True, force_reset=False,
+                 pl_trainer_kwargs={**OVR, 'callbacks': [ckpt_por_epoca(), epocas]})
+    # E26: hiperparámetros por defecto de cada arquitectura, de tamaño comparable al TFT (hidden 64); se ajustan solo con validación
+    ESPEC = {'tft': dict(hidden_size=args.hidden, lstm_layers=2, num_attention_heads=4, dropout=args.dropout),
+             'dlinear': dict(kernel_size=25, const_init=True, use_static_covariates=True),
+             'nlinear': dict(normalize=False, const_init=True, use_static_covariates=True),  # normalize=True no admite likelihood
+             'transformer': dict(d_model=args.hidden, nhead=4, num_encoder_layers=2, num_decoder_layers=2, dim_feedforward=2 * args.hidden, dropout=args.dropout),
+             'tide': dict(num_encoder_layers=1, num_decoder_layers=1, decoder_output_dim=16, hidden_size=2 * args.hidden,
+                          temporal_width_past=4, temporal_width_future=4, use_layer_norm=True, dropout=args.dropout, use_static_covariates=True),
+             'nhits': dict(num_stacks=3, num_blocks=1, num_layers=2, layer_widths=4 * args.hidden, dropout=args.dropout)}
+    model = DV.clase_modelo(args.arch)(**comun, **ESPEC[args.arch])
 
 print('\n=== FIT ===', flush=True)
 model.fit(series=TR_T, past_covariates=TR_P, future_covariates=TR_F, sample_weight=TR_W,

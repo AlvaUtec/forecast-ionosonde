@@ -3,6 +3,7 @@
 # (paciencia 3 épocas) lo decide train_tft_v5.py y deja checkpoints/<modelo>/DONE. Si no terminó, se reencola.
 # Uso:   sbatch -J TFTv5_helio_hmF2 inference/jobs/job_v5.sh helio hmF2
 #        variantes: base | helio | helio_sza | helio_h96
+#        EVAL_ZS=_cv21 en --export: la evaluación automática corre con --zero_shot_all y ese sufijo (E25)
 #        argumentos extra van a train_tft_v5.py y definen el nombre, por ejemplo:
 #          sbatch -J TFTv5_lst_hmF2 inference/jobs/job_v5.sh helio hmF2 --hora_local
 #          sbatch -J TFTv5_helio_hmF2_s43 inference/jobs/job_v5.sh helio hmF2 --seed 43
@@ -70,7 +71,7 @@ echo "=== después: $N1 épocas (rc=$RC) ==="
 if [ $RC -ne 0 ]; then echo "train_tft_v5.py devolvió $RC — NO se reencola."; exit $RC; fi
 if [ -f checkpoints/$NAME/DONE ]; then
   echo "Fin del entrenamiento: $(cat checkpoints/$NAME/DONE). Lanzando la evaluación."
-  sbatch -J v5eval_${NAME#TFT_v5_} ${EXCLUDE_NODES:+--exclude=$EXCLUDE_NODES} inference/jobs/job_v5_eval.sh $VARIANT $TARGET --name $NAME
+  sbatch -J v5eval_${NAME#TFT_v5_} ${EXCLUDE_NODES:+--exclude=$EXCLUDE_NODES} inference/jobs/job_v5_eval.sh $VARIANT $TARGET --name $NAME ${EVAL_ZS:+--zero_shot_all --out_suffix $EVAL_ZS}
   if [ "${ANALISIS:-0}" = "1" ]; then           # ANALISIS=1 (y SOLO_ABL=1 para saltar la atención) en --export
     sbatch -J v5anal_${NAME#TFT_v5_} --exclude=${EXCLUDE_NODES:-node3006,node4207} --export=ALL,MODEL=$NAME \
       inference/jobs/job_v5_analisis.sh $VARIANT $TARGET

@@ -44,10 +44,10 @@ def nombre(target, variant, sza=False, horizon=24):
 
 def cargar_modelo(name, ckpt='bestval'):
     _stubs()
-    from darts.models import TFTModel
     from ckpt_utils import resolve_bestval_ckpt, load_training_scalers
+    import datos_v5 as DV
     ck = resolve_bestval_ckpt(os.path.join('checkpoints', name, 'checkpoints')) if ckpt == 'bestval' else ckpt
-    m = TFTModel.load_from_checkpoint(model_name=name, work_dir='checkpoints', best=False, file_name=ck)
+    m = DV.clase_modelo(DV.leer_config(name).get('arch', 'tft')).load_from_checkpoint(model_name=name, work_dir='checkpoints', best=False, file_name=ck)
     import torch
     if not torch.cuda.is_available():
         m.to_cpu()                                    # nodo sin GPU (jobs de CPU): el trainer guardado pedía 'gpu'

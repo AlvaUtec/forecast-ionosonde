@@ -1,0 +1,114 @@
+"""
+red_amplia_v5.py (E25, 28-nov): consolida la validación cruzada por estaciones de la red amplia.
+
+Tres modelos TFT_v5_Helio_LST_<T>_cv{A,B,C}, cada uno entrenado con 14 estaciones y evaluado con --zero_shot_all en las 7
+que no vio (eval/<modelo>_cv21/predicciones.parquet). Se juntan las filas zero-shot de los tres: cada una de las 21 estaciones
+queda evaluada una vez como no vista. Por set (test = bloques 2000 a 2023; test_futuro = 2024 a 2025), en todas, por banda de
+latitud geomagnética (|QD| < 20 baja, 20 a 60 media, como la Tabla 4 de LIFT) y por estación: MAE del TFT y de IRI, habilidad
+100·(1 − TFT/IRI) en MAE con IC 95 % por bootstrap de días, RMSE estilo LIFT (media del RMSE por ventana), PICP80 por ventana,
+y la comparación pareada con el modelo de 3 estaciones con hora local (--ref, sus filas zero-shot o de entrenamiento en las
+mismas ventanas y pasos): mejora % del MAE de la red amplia sobre el de 3 estaciones, con IC por días.
+Solo pasos observados con IRI. Los grupos que falten se saltan y se declara en la salida.
+Salida: results_v5/tablas/red_amplia[<sufijo>].csv y .md
+Uso: python inference/scripts/red_amplia_v5.py --target hmF2 [--horizonte_tag ''|'_H96'] [--out_suffix '']
+"""
+import os, sys, argparse, time
+import numpy as np, pandas as pd
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import datos_v5 as DV
+
+p = argparse.ArgumentParser()
+p.add_argument('--target', default='hmF2')
+p.add_argument('--horizonte_tag', default='', help="'' para 6 h, '_H96' para 24 h")
+p.add_argument('--grupos', nargs='*', default=['A', 'B', 'C'])
+p.add_argument('--eval_suffix', default='_cv21')
+p.add_argument('--ref', default=None, help='modelo de 3 estaciones; por defecto TFT_v5_Helio_LST[_H96]_<T>_zs18')
+p.add_argument('--n_boot', type=int, default=1000)
+p.add_argument('--seed', type=int, default=17)
+p.add_argument('--out_suffix', default='')
+p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
+args = p.parse_args(); os.chdir(args.base_dir)
+T, HT = args.target, args.horizonte_tag
+EV = os.path.join('inference', 'results_v5', 'eval'); TAB = os.path.join('inference', 'results_v5', 'tablas'); os.makedirs(TAB, exist_ok=True)
+REF = args.ref or f'TFT_v5_Helio_LST{HT}_{T}_zs18'
+rng = np.random.default_rng(args.seed); t0 = time.time()
+CLAVE = ['station', 'set', 'origin', 'time']
+
+
+def banda(st):
+    q = abs(DV.COORD[st][2])
+    return 'baja' if q < 20 else ('media' if q < 60 else 'alta')
+
+
+def leer(m):
+    f = os.path.join(EV, m, 'predicciones.parquet')
+    if not os.path.exists(f):
+        return None
+    return pd.read_parquet(f, columns=CLAVE + ['h', 'y', 'obs', 'q10', 'q50', 'q90', 'IRI', 'grupo', 'ventana', 'dia'])
+
+
+faltan, partes = [], []
+for g in args.grupos:
+    m = f'TFT_v5_Helio_LST{HT}_{T}_cv{g}'
+    D = leer(m + args.eval_suffix)
+    if D is None:
+        faltan.append(m); continue
+    D = D[(D.grupo == 'Zero-shot') & D.obs & D.IRI.notna()].copy(); D['modelo_cv'] = g
+    partes.append(D); print(f'  {m}: {D.station.nunique()} estaciones retenidas, {len(D):,} filas ({time.time() - t0:.0f}s)', flush=True)
+if not partes:
+    sys.exit(f'Ningún grupo evaluado todavía (faltan {faltan}).')
+CV = pd.concat(partes, ignore_index=True)
+R = leer(REF)
+if R is not None:
+    R = R[R.obs][CLAVE + ['q50', 'grupo']].rename(columns={'q50': 'q50_ref', 'grupo': 'grupo_ref'})
+    CV = CV.merge(R, on=CLAVE, how='left')
+else:
+    CV['q50_ref'] = np.nan; CV['grupo_ref'] = ''
+CV['banda'] = CV.station.map(banda)
+CV['ae'] = (CV.q50 - CV.y).abs(); CV['ae_iri'] = (CV.IRI - CV.y).abs(); CV['ae_ref'] = (CV.q50_ref - CV.y).abs()
+CV['dentro'] = ((CV.y >= CV.q10) & (CV.y <= CV.q90)).astype(float)
+
+
+def boot_razon(num, den, dia):
+    S = pd.DataFrame({'a': num, 'b': den, 'd': dia}).groupby('d')[['a', 'b']].sum()
+    a, b = S.a.to_numpy(), S.b.to_numpy()
+    I = rng.integers(0, len(a), (args.n_boot, len(a)))
+    bs = 100 * (1 - a[I].sum(1) / b[I].sum(1))
+    return np.percentile(bs, 2.5), np.percentile(bs, 97.5)
+
+
+rows = []
+for s in sorted(CV.set.unique()):
+    X0 = CV[CV.set == s]
+    amb = [('todas', X0)] + [(b, X0[X0.banda == b]) for b in ['baja', 'media', 'alta']] + [(st, X0[X0.station == st]) for st in sorted(X0.station.unique())]
+    for nombre, X in amb:
+        if len(X) < 50:
+            continue
+        rv = X.groupby('ventana').apply(lambda g: pd.Series({'t': np.sqrt(((g.q50 - g.y) ** 2).mean()), 'i': np.sqrt(((g.IRI - g.y) ** 2).mean())}))
+        lo, hi = boot_razon(X.ae.to_numpy(), X.ae_iri.to_numpy(), X.dia.to_numpy())
+        P = X[X.ae_ref.notna()]
+        r = dict(set=s, ambito=nombre, banda=nombre if nombre in ('todas', 'baja', 'media', 'alta') else banda(nombre),
+                 modelo_cv=' '.join(sorted(X.modelo_cv.unique())), n_estaciones=X.station.nunique(), n_ventanas=X.ventana.nunique(), n=len(X),
+                 MAE_TFT=X.ae.mean(), MAE_IRI=X.ae_iri.mean(), habilidad_MAE_pct=100 * (1 - X.ae.sum() / X.ae_iri.sum()), hab_lo=lo, hab_hi=hi,
+                 RMSE_LIFT_TFT=rv.t.mean(), RMSE_LIFT_IRI=rv.i.mean(), habilidad_RMSE_LIFT_pct=100 * (1 - rv.t.mean() / rv.i.mean()),
+                 PICP80_por_ventana=100 * X.groupby('ventana').dentro.mean().mean(),
+                 n_pareado_ref=len(P), grupo_ref=' '.join(sorted(P.grupo_ref.dropna().unique())))
+        if len(P) >= 50:
+            plo, phi = boot_razon(P.ae.to_numpy(), P.ae_ref.to_numpy(), P.dia.to_numpy())
+            r.update(MAE_ref_3est=P.ae_ref.mean(), MAE_TFT_pareado=P.ae.mean(), mejora_vs_3est_pct=100 * (1 - P.ae.sum() / P.ae_ref.sum()),
+                     mejora_lo=plo, mejora_hi=phi, habilidad_ref_3est_pct=100 * (1 - P.ae_ref.sum() / P.ae_iri.sum()))
+        rows.append(r)
+O = pd.DataFrame(rows)
+nom = f'red_amplia{HT}_{T}{args.out_suffix}'
+O.to_csv(os.path.join(TAB, nom + '.csv'), index=False)
+cols = ['set', 'ambito', 'modelo_cv', 'n_estaciones', 'n_ventanas', 'MAE_TFT', 'MAE_IRI', 'habilidad_MAE_pct', 'hab_lo', 'hab_hi',
+        'RMSE_LIFT_TFT', 'habilidad_RMSE_LIFT_pct', 'PICP80_por_ventana', 'habilidad_ref_3est_pct', 'mejora_vs_3est_pct', 'mejora_lo', 'mejora_hi']
+cols = [c for c in cols if c in O]
+agr = O.ambito.isin(['todas', 'baja', 'media', 'alta'])
+md = [f'# Red amplia, validación cruzada por estaciones ({T}{HT})\n', __doc__,
+      f'Grupos evaluados: {sorted(CV.modelo_cv.unique())}; faltan: {faltan or "ninguno"}. Referencia de 3 estaciones: {REF}'
+      f'{"" if R is not None else " (no encontrada)"}.\n',
+      '## Agregados\n', DV.tabla_md(O[agr][cols], 2) + '\n', '## Por estación (cada una evaluada como no vista)\n', DV.tabla_md(O[~agr][cols], 2) + '\n']
+open(os.path.join(TAB, nom + '.md'), 'w', encoding='utf-8').write('\n'.join(md))
+print(O[agr][cols].round(2).to_string(index=False))
+print(f'[DONE] {nom} ({time.time() - t0:.0f}s)')

@@ -65,7 +65,7 @@ if args.name:                                   # el modelo manda: variante, SZA
 EST = CFG.get('train_stations', DV.ST_TRAIN)
 OUT = os.path.join('inference', 'results_v5', 'eval', NAME + args.out_suffix); os.makedirs(OUT, exist_ok=True)
 T = args.target
-cols = DV.columnas(T, args.variant, args.sza, hora_local=CFG.get('hora_local', False))
+cols = DV.columnas(T, args.variant, args.sza, hora_local=CFG.get('hora_local', False), arch=CFG.get('arch', 'tft'))
 if args.kp_sin_retraso:
     assert 'Kp_prev' in cols['past'], '--kp_sin_retraso solo tiene sentido con Helio'
 ZS_DEF = ['PRUH', 'EGLI']

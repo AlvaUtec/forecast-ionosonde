@@ -38,7 +38,18 @@ COORD = {  # (Latitude, Longitude, QD_Lat), los mismos de preprocess_v5.META
 LST = ['lst_sin', 'lst_cos']                                  # hora solar local media: UT + longitud / 15
 
 
-def columnas(target, variant, sza=False, no_scalef2=None, hora_local=False):
+ARCH_SIN_FUTURO = ('transformer', 'nhits')   # arquitecturas de Darts sin covariables futuras ni estáticas (E26)
+ARCH_NOMBRE = {'tft': 'TFT', 'dlinear': 'DLinear', 'nlinear': 'NLinear', 'transformer': 'Transformer', 'tide': 'TiDE', 'nhits': 'NHiTS'}
+
+
+def clase_modelo(arch='tft'):
+    """Clase de Darts de cada arquitectura (E26). Todas aceptan likelihood cuantílica y add_encoders."""
+    from darts.models import TFTModel, DLinearModel, NLinearModel, TransformerModel, TiDEModel, NHiTSModel
+    return {'tft': TFTModel, 'dlinear': DLinearModel, 'nlinear': NLinearModel, 'transformer': TransformerModel,
+            'tide': TiDEModel, 'nhits': NHiTSModel}[arch]
+
+
+def columnas(target, variant, sza=False, no_scalef2=None, hora_local=False, arch='tft'):
     """Listas de columnas por rol. no_scalef2 por defecto como en v4: se excluye scaleF2 salvo para foF2.
     hora_local=True agrega la hora solar local (seno y coseno) como covariable futura; el modelo usa entonces solo el
     codificador de día del año y no el de hora UT."""
@@ -48,6 +59,8 @@ def columnas(target, variant, sza=False, no_scalef2=None, hora_local=False):
     flags = [f'm_{v}' for v in [target] + iono]
     past = iono + flags + (HELIO_CAUSAL if variant in ('helio',) else [])
     fut = (['cosSZA'] if sza else []) + (LST if hora_local else [])
+    if arch in ARCH_SIN_FUTURO:          # sin covariables futuras: cosSZA y hora local entran como covariables pasadas
+        past = past + fut; fut = []
     assert not set(past) & set(HELIO_NO_CAUSAL), 'forzante no causal en las entradas'
     return dict(target=target, past=past, future=fut, static=['Latitude', 'Longitude', 'QD_Lat'])
 
@@ -222,9 +235,9 @@ def tabla_md(d, nd=3):
 
 
 def nombre_modelo(target, variant, sza=False, horizon=24, hora_local=False, seed=42, hidden=64, dropout=0.1, lr=1e-3,
-                  tag=''):
+                  tag='', arch='tft'):
     """Nombre canónico de un modelo v5. Los 8 modelos de E18 conservan su nombre (sin sufijos)."""
-    n = f"TFT_v5_{'Helio' if variant == 'helio' else 'Base'}{'_SZA' if sza else ''}{'_LST' if hora_local else ''}"
+    n = f"{ARCH_NOMBRE[arch]}_v5_{'Helio' if variant == 'helio' else 'Base'}{'_SZA' if sza else ''}{'_LST' if hora_local else ''}"
     n += f"{'_H96' if horizon == 96 else ''}_{target}"
     if hidden != 64: n += f'_h{hidden}'
     if abs(dropout - 0.1) > 1e-9: n += f'_d{dropout:g}'

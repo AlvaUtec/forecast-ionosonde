@@ -29,7 +29,7 @@ args = p.parse_args()
 os.chdir(args.base_dir)
 CFG = DV.leer_config(args.name)
 T, L, H = CFG['target'], CFG['context'], CFG['horizon']
-cols = DV.columnas(T, CFG['variant'], CFG['sza'], hora_local=CFG.get('hora_local', False))
+cols = DV.columnas(T, CFG['variant'], CFG['sza'], hora_local=CFG.get('hora_local', False), arch=CFG.get('arch', 'tft'))
 OUT = os.path.join('inference', 'results_v5', 'val_completa', args.name); os.makedirs(OUT, exist_ok=True)
 t0 = time.time()
 G = DV.grilla(args.asignacion, B=81, context=L, horizon=H)
