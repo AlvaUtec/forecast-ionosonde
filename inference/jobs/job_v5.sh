@@ -21,6 +21,10 @@
 #SBATCH --mail-user=alvamau@mit.edu
 
 VARIANT=$1; TARGET=$2; shift 2
+# Reenvíos (GPU ocupada, continuación por presupuesto, evaluación) conservan la exclusión de nodos y, con PART_LIST en
+# --export (p. ej. mit_normal_gpu,mit_preemptable), las particiones y --requeue (28-nov, decisión de P1).
+export EXCLUDE_NODES=${EXCLUDE_NODES:-node3006,node4207}
+PEXTRA=${PART_LIST:+-p $PART_LIST --requeue}
 module load miniforge/24.3.0-0
 eval "$(conda shell.bash hook)"
 conda activate darts_env
@@ -43,7 +47,7 @@ if [ "$FREE_GB" -lt "${MIN_FREE_GB:-30}" ]; then
   n=$(echo "$EXCLUDE_NODES" | tr ',' '\n' | sort -u | wc -l)
   echo "!!! GPU de $SLURMD_NODENAME ocupada por otro proceso (${FREE_GB} GB libres). Nodos excluidos: $EXCLUDE_NODES"
   if [ "$n" -gt 3 ]; then echo "!!! Más de 3 nodos con la GPU ocupada: no se reencola."; exit 1; fi
-  sbatch -J "$SLURM_JOB_NAME" -t "$(squeue -h -j $SLURM_JOB_ID -o %l)" --exclude="$EXCLUDE_NODES" --export=ALL inference/jobs/job_v5.sh $VARIANT $TARGET "$@"
+  sbatch -J "$SLURM_JOB_NAME" $PEXTRA -t "$(squeue -h -j $SLURM_JOB_ID -o %l)" --exclude="$EXCLUDE_NODES" --export=ALL inference/jobs/job_v5.sh $VARIANT $TARGET "$@"
   exit 0
 fi
 
@@ -71,7 +75,7 @@ echo "=== después: $N1 épocas (rc=$RC) ==="
 if [ $RC -ne 0 ]; then echo "train_tft_v5.py devolvió $RC — NO se reencola."; exit $RC; fi
 if [ -f checkpoints/$NAME/DONE ]; then
   echo "Fin del entrenamiento: $(cat checkpoints/$NAME/DONE). Lanzando la evaluación."
-  sbatch -J v5eval_${NAME#TFT_v5_} ${EXCLUDE_NODES:+--exclude=$EXCLUDE_NODES} inference/jobs/job_v5_eval.sh $VARIANT $TARGET --name $NAME ${EVAL_ZS:+--zero_shot_all --out_suffix $EVAL_ZS}
+  sbatch -J v5eval_${NAME#TFT_v5_} $PEXTRA ${EXCLUDE_NODES:+--exclude=$EXCLUDE_NODES} inference/jobs/job_v5_eval.sh $VARIANT $TARGET --name $NAME ${EVAL_ZS:+--zero_shot_all --out_suffix $EVAL_ZS}
   if [ "${ANALISIS:-0}" = "1" ]; then           # ANALISIS=1 (y SOLO_ABL=1 para saltar la atención) en --export
     sbatch -J v5anal_${NAME#TFT_v5_} --exclude=${EXCLUDE_NODES:-node3006,node4207} --export=ALL,MODEL=$NAME \
       inference/jobs/job_v5_analisis.sh $VARIANT $TARGET
@@ -81,4 +85,4 @@ fi
 if [ "$N1" -le "$N0" ]; then echo "!!! No se registró ninguna época nueva. NO se reencola."; exit 1; fi
 if [ "$N1" -ge "${MAX_EPOCHS:-60}" ]; then echo "Tope de épocas alcanzado."; exit 0; fi
 echo "Reencolando."
-sbatch -J "$SLURM_JOB_NAME" ${EXCLUDE_NODES:+--exclude=$EXCLUDE_NODES} inference/jobs/job_v5.sh $VARIANT $TARGET "$@"
+sbatch -J "$SLURM_JOB_NAME" $PEXTRA ${EXCLUDE_NODES:+--exclude=$EXCLUDE_NODES} inference/jobs/job_v5.sh $VARIANT $TARGET "$@"
