@@ -8,6 +8,8 @@ latitud geomagnética (|QD| < 20 baja, 20 a 60 media, como la Tabla 4 de LIFT) y
 100·(1 − TFT/IRI) en MAE con IC 95 % por bootstrap de días, RMSE estilo LIFT (media del RMSE por ventana), PICP80 por ventana,
 y la comparación pareada con el modelo de 3 estaciones con hora local (--ref, sus filas zero-shot o de entrenamiento en las
 mismas ventanas y pasos): mejora % del MAE de la red amplia sobre el de 3 estaciones, con IC por días.
+Ámbito no_vistas_18 (y _baja, _media): solo las estaciones que tampoco vio el modelo de 3 estaciones (las 18 fuera de
+MILL, JICA y GRAH; en 2024 a 2025, las que tengan datos), filas pareadas, con MAE de ambos modelos, mejora % e IC por días.
 Solo pasos observados con IRI. Los grupos que falten se saltan y se declara en la salida.
 Salida: results_v5/tablas/red_amplia[<sufijo>].csv y .md
 Uso: python inference/scripts/red_amplia_v5.py --target hmF2 [--horizonte_tag ''|'_H96'] [--out_suffix '']
@@ -77,17 +79,22 @@ def boot_razon(num, den, dia):
     return np.percentile(bs, 2.5), np.percentile(bs, 97.5)
 
 
+AGR = {'todas': 'todas', 'baja': 'baja', 'media': 'media', 'alta': 'alta', 'no_vistas_18': 'todas',
+       'no_vistas_18_baja': 'baja', 'no_vistas_18_media': 'media', 'no_vistas_18_alta': 'alta'}
 rows = []
 for s in sorted(CV.set.unique()):
     X0 = CV[CV.set == s]
-    amb = [('todas', X0)] + [(b, X0[X0.banda == b]) for b in ['baja', 'media', 'alta']] + [(st, X0[X0.station == st]) for st in sorted(X0.station.unique())]
+    X18 = X0[X0.grupo_ref == 'Zero-shot']      # estaciones que tampoco vio el modelo de 3 estaciones (las 18 fuera del trío)
+    amb = [('todas', X0)] + [(b, X0[X0.banda == b]) for b in ['baja', 'media', 'alta']] \
+        + [('no_vistas_18', X18)] + [(f'no_vistas_18_{b}', X18[X18.banda == b]) for b in ['baja', 'media', 'alta']] \
+        + [(st, X0[X0.station == st]) for st in sorted(X0.station.unique())]
     for nombre, X in amb:
         if len(X) < 50:
             continue
-        rv = X.groupby('ventana').apply(lambda g: pd.Series({'t': np.sqrt(((g.q50 - g.y) ** 2).mean()), 'i': np.sqrt(((g.IRI - g.y) ** 2).mean())}))
+        rv = pd.DataFrame({'t': ((X.q50 - X.y) ** 2).groupby(X.ventana).mean() ** 0.5, 'i': ((X.IRI - X.y) ** 2).groupby(X.ventana).mean() ** 0.5})
         lo, hi = boot_razon(X.ae.to_numpy(), X.ae_iri.to_numpy(), X.dia.to_numpy())
         P = X[X.ae_ref.notna()]
-        r = dict(set=s, ambito=nombre, banda=nombre if nombre in ('todas', 'baja', 'media', 'alta') else banda(nombre),
+        r = dict(set=s, ambito=nombre, banda=AGR[nombre] if nombre in AGR else banda(nombre),
                  modelo_cv=' '.join(sorted(X.modelo_cv.unique())), n_estaciones=X.station.nunique(), n_ventanas=X.ventana.nunique(), n=len(X),
                  MAE_TFT=X.ae.mean(), MAE_IRI=X.ae_iri.mean(), habilidad_MAE_pct=100 * (1 - X.ae.sum() / X.ae_iri.sum()), hab_lo=lo, hab_hi=hi,
                  RMSE_LIFT_TFT=rv.t.mean(), RMSE_LIFT_IRI=rv.i.mean(), habilidad_RMSE_LIFT_pct=100 * (1 - rv.t.mean() / rv.i.mean()),
@@ -102,9 +109,10 @@ O = pd.DataFrame(rows)
 nom = f'red_amplia{HT}_{T}{args.out_suffix}'
 O.to_csv(os.path.join(TAB, nom + '.csv'), index=False)
 cols = ['set', 'ambito', 'modelo_cv', 'n_estaciones', 'n_ventanas', 'MAE_TFT', 'MAE_IRI', 'habilidad_MAE_pct', 'hab_lo', 'hab_hi',
-        'RMSE_LIFT_TFT', 'habilidad_RMSE_LIFT_pct', 'PICP80_por_ventana', 'habilidad_ref_3est_pct', 'mejora_vs_3est_pct', 'mejora_lo', 'mejora_hi']
+        'RMSE_LIFT_TFT', 'habilidad_RMSE_LIFT_pct', 'PICP80_por_ventana', 'habilidad_ref_3est_pct', 'MAE_TFT_pareado', 'MAE_ref_3est',
+        'mejora_vs_3est_pct', 'mejora_lo', 'mejora_hi']
 cols = [c for c in cols if c in O]
-agr = O.ambito.isin(['todas', 'baja', 'media', 'alta'])
+agr = O.ambito.isin(list(AGR))
 md = [f'# Red amplia, validación cruzada por estaciones ({T}{HT})\n', __doc__,
       f'Grupos evaluados: {sorted(CV.modelo_cv.unique())}; faltan: {faltan or "ninguno"}. Referencia de 3 estaciones: {REF}'
       f'{"" if R is not None else " (no encontrada)"}.\n',
