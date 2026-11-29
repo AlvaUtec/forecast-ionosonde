@@ -1,0 +1,395 @@
+{
+ "name": "TFT_v5_Helio_LST_H96_hmF2_cvA",
+ "target": "hmF2",
+ "variant": "helio",
+ "sza": false,
+ "context": 288,
+ "horizon": 96,
+ "cols": {
+  "target": "hmF2",
+  "past": [
+   "foF2",
+   "hF2",
+   "yF2",
+   "m_hmF2",
+   "m_foF2",
+   "m_hF2",
+   "m_yF2",
+   "Kp_prev",
+   "F107P_prev",
+   "Dst_prev",
+   "SN_prev"
+  ],
+  "future": [
+   "lst_sin",
+   "lst_cos"
+  ],
+  "static": [
+   "Latitude",
+   "Longitude",
+   "QD_Lat"
+  ]
+ },
+ "chequeos": {
+  "pesos_mal_asignados": 0,
+  "pasos_fuera_de_su_conjunto": 0,
+  "distancia_min_eval_a_train": 864.0,
+  "embargo": 864,
+  "violaciones_fuga": 0,
+  "forzantes_en_entrada": [
+   "Kp_prev",
+   "F107P_prev",
+   "Dst_prev",
+   "SN_prev"
+  ]
+ },
+ "ventanas_train": {
+  "PRUH": 383557,
+  "EGLI": 357831,
+  "LUAL": 115809,
+  "HERM": 279504,
+  "PORT": 325974,
+  "FORT": 253733,
+  "GUAM": 187434,
+  "CHIL": 439911,
+  "MOSC": 265617,
+  "LOUI": 192213,
+  "LEAR": 256024,
+  "CACH": 233404,
+  "ASCE": 242446,
+  "BOA_": 159215
+ },
+ "ventanas_val": {
+  "PRUH": 83540,
+  "EGLI": 85082,
+  "LUAL": 27845,
+  "HERM": 56361,
+  "PORT": 78985,
+  "FORT": 54067,
+  "GUAM": 30090,
+  "CHIL": 94243,
+  "MOSC": 48015,
+  "LOUI": 29030,
+  "LEAR": 66762,
+  "CACH": 41689,
+  "ASCE": 61823,
+  "BOA_": 25211
+ },
+ "val_subconjunto": [
+  {
+   "station": "ASCE",
+   "actividad": "alta",
+   "disponibles": 26365,
+   "elegidas": 3000
+  },
+  {
+   "station": "ASCE",
+   "actividad": "baja",
+   "disponibles": 10195,
+   "elegidas": 3000
+  },
+  {
+   "station": "ASCE",
+   "actividad": "moderada",
+   "disponibles": 25263,
+   "elegidas": 3000
+  },
+  {
+   "station": "BOA_",
+   "actividad": "alta",
+   "disponibles": 9985,
+   "elegidas": 3000
+  },
+  {
+   "station": "BOA_",
+   "actividad": "baja",
+   "disponibles": 9464,
+   "elegidas": 3000
+  },
+  {
+   "station": "BOA_",
+   "actividad": "moderada",
+   "disponibles": 5762,
+   "elegidas": 3000
+  },
+  {
+   "station": "CACH",
+   "actividad": "alta",
+   "disponibles": 11806,
+   "elegidas": 3000
+  },
+  {
+   "station": "CACH",
+   "actividad": "baja",
+   "disponibles": 13595,
+   "elegidas": 3000
+  },
+  {
+   "station": "CACH",
+   "actividad": "moderada",
+   "disponibles": 16288,
+   "elegidas": 3000
+  },
+  {
+   "station": "CHIL",
+   "actividad": "alta",
+   "disponibles": 26751,
+   "elegidas": 3000
+  },
+  {
+   "station": "CHIL",
+   "actividad": "baja",
+   "disponibles": 39145,
+   "elegidas": 3000
+  },
+  {
+   "station": "CHIL",
+   "actividad": "moderada",
+   "disponibles": 28347,
+   "elegidas": 3000
+  },
+  {
+   "station": "EGLI",
+   "actividad": "alta",
+   "disponibles": 24963,
+   "elegidas": 3000
+  },
+  {
+   "station": "EGLI",
+   "actividad": "baja",
+   "disponibles": 32234,
+   "elegidas": 3000
+  },
+  {
+   "station": "EGLI",
+   "actividad": "moderada",
+   "disponibles": 27885,
+   "elegidas": 3000
+  },
+  {
+   "station": "FORT",
+   "actividad": "alta",
+   "disponibles": 14393,
+   "elegidas": 3000
+  },
+  {
+   "station": "FORT",
+   "actividad": "baja",
+   "disponibles": 17887,
+   "elegidas": 3000
+  },
+  {
+   "station": "FORT",
+   "actividad": "moderada",
+   "disponibles": 21787,
+   "elegidas": 3000
+  },
+  {
+   "station": "GUAM",
+   "actividad": "alta",
+   "disponibles": 9815,
+   "elegidas": 3000
+  },
+  {
+   "station": "GUAM",
+   "actividad": "baja",
+   "disponibles": 12737,
+   "elegidas": 3000
+  },
+  {
+   "station": "GUAM",
+   "actividad": "moderada",
+   "disponibles": 7538,
+   "elegidas": 3000
+  },
+  {
+   "station": "HERM",
+   "actividad": "alta",
+   "disponibles": 15466,
+   "elegidas": 3000
+  },
+  {
+   "station": "HERM",
+   "actividad": "baja",
+   "disponibles": 27582,
+   "elegidas": 3000
+  },
+  {
+   "station": "HERM",
+   "actividad": "moderada",
+   "disponibles": 13313,
+   "elegidas": 3000
+  },
+  {
+   "station": "LEAR",
+   "actividad": "alta",
+   "disponibles": 12097,
+   "elegidas": 3000
+  },
+  {
+   "station": "LEAR",
+   "actividad": "baja",
+   "disponibles": 30880,
+   "elegidas": 3000
+  },
+  {
+   "station": "LEAR",
+   "actividad": "moderada",
+   "disponibles": 23785,
+   "elegidas": 3000
+  },
+  {
+   "station": "LOUI",
+   "actividad": "alta",
+   "disponibles": 7664,
+   "elegidas": 3000
+  },
+  {
+   "station": "LOUI",
+   "actividad": "baja",
+   "disponibles": 13143,
+   "elegidas": 3000
+  },
+  {
+   "station": "LOUI",
+   "actividad": "moderada",
+   "disponibles": 8223,
+   "elegidas": 3000
+  },
+  {
+   "station": "LUAL",
+   "actividad": "alta",
+   "disponibles": 9409,
+   "elegidas": 3000
+  },
+  {
+   "station": "LUAL",
+   "actividad": "baja",
+   "disponibles": 11928,
+   "elegidas": 3000
+  },
+  {
+   "station": "LUAL",
+   "actividad": "moderada",
+   "disponibles": 6508,
+   "elegidas": 3000
+  },
+  {
+   "station": "MOSC",
+   "actividad": "alta",
+   "disponibles": 7969,
+   "elegidas": 3000
+  },
+  {
+   "station": "MOSC",
+   "actividad": "baja",
+   "disponibles": 23454,
+   "elegidas": 3000
+  },
+  {
+   "station": "MOSC",
+   "actividad": "moderada",
+   "disponibles": 16592,
+   "elegidas": 3000
+  },
+  {
+   "station": "PORT",
+   "actividad": "alta",
+   "disponibles": 26364,
+   "elegidas": 3000
+  },
+  {
+   "station": "PORT",
+   "actividad": "baja",
+   "disponibles": 28856,
+   "elegidas": 3000
+  },
+  {
+   "station": "PORT",
+   "actividad": "moderada",
+   "disponibles": 23765,
+   "elegidas": 3000
+  },
+  {
+   "station": "PRUH",
+   "actividad": "alta",
+   "disponibles": 16387,
+   "elegidas": 3000
+  },
+  {
+   "station": "PRUH",
+   "actividad": "baja",
+   "disponibles": 33458,
+   "elegidas": 3000
+  },
+  {
+   "station": "PRUH",
+   "actividad": "moderada",
+   "disponibles": 33695,
+   "elegidas": 3000
+  }
+ ],
+ "series": {
+  "train": 1178,
+  "val": 294,
+  "test": 335,
+  "test_futuro": 114
+ },
+ "t_carga_s": 27.0,
+ "config": {
+  "name": "TFT_v5_Helio_LST_H96_hmF2_cvA",
+  "target": "hmF2",
+  "variant": "helio",
+  "sza": false,
+  "hora_local": true,
+  "horizon": 96,
+  "context": 288,
+  "train_stations": [
+   "PRUH",
+   "EGLI",
+   "LUAL",
+   "HERM",
+   "PORT",
+   "FORT",
+   "GUAM",
+   "CHIL",
+   "MOSC",
+   "LOUI",
+   "LEAR",
+   "CACH",
+   "ASCE",
+   "BOA_"
+  ],
+  "seed": 42,
+  "hidden": 64,
+  "dropout": 0.1,
+  "lr": 0.001,
+  "cols": {
+   "target": "hmF2",
+   "past": [
+    "foF2",
+    "hF2",
+    "yF2",
+    "m_hmF2",
+    "m_foF2",
+    "m_hF2",
+    "m_yF2",
+    "Kp_prev",
+    "F107P_prev",
+    "Dst_prev",
+    "SN_prev"
+   ],
+   "future": [
+    "lst_sin",
+    "lst_cos"
+   ],
+   "static": [
+    "Latitude",
+    "Longitude",
+    "QD_Lat"
+   ]
+  },
+  "val_windows": 126000,
+  "arch": "tft"
+ }
+}

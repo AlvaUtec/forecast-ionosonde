@@ -1,0 +1,389 @@
+{
+ "name": "TFT_v5_Helio_LST_H96_hmF2_cvB",
+ "target": "hmF2",
+ "variant": "helio",
+ "sza": false,
+ "context": 288,
+ "horizon": 96,
+ "cols": {
+  "target": "hmF2",
+  "past": [
+   "foF2",
+   "hF2",
+   "yF2",
+   "m_hmF2",
+   "m_foF2",
+   "m_hF2",
+   "m_yF2",
+   "Kp_prev",
+   "F107P_prev",
+   "Dst_prev",
+   "SN_prev"
+  ],
+  "future": [
+   "lst_sin",
+   "lst_cos"
+  ],
+  "static": [
+   "Latitude",
+   "Longitude",
+   "QD_Lat"
+  ]
+ },
+ "chequeos": {
+  "pesos_mal_asignados": 0,
+  "pasos_fuera_de_su_conjunto": 0,
+  "distancia_min_eval_a_train": 864.0,
+  "embargo": 864,
+  "violaciones_fuga": 0,
+  "forzantes_en_entrada": [
+   "Kp_prev",
+   "F107P_prev",
+   "Dst_prev",
+   "SN_prev"
+  ]
+ },
+ "ventanas_train": {
+  "MILL": 424758,
+  "NICO": 162418,
+  "JEJU": 217261,
+  "GRAH": 366075,
+  "MADI": 142588,
+  "JICA": 286726,
+  "KWAJ": 127917,
+  "CHIL": 439911,
+  "MOSC": 265617,
+  "LOUI": 192213,
+  "LEAR": 256024,
+  "CACH": 233404,
+  "ASCE": 242446,
+  "BOA_": 159215
+ },
+ "ventanas_val": {
+  "MILL": 92168,
+  "NICO": 32680,
+  "JEJU": 50505,
+  "GRAH": 83113,
+  "MADI": 36491,
+  "JICA": 56310,
+  "KWAJ": 32197,
+  "CHIL": 94243,
+  "MOSC": 48015,
+  "LOUI": 29030,
+  "LEAR": 66762,
+  "CACH": 41689,
+  "ASCE": 61823,
+  "BOA_": 25211
+ },
+ "val_subconjunto": [
+  {
+   "station": "ASCE",
+   "actividad": "alta",
+   "disponibles": 26365,
+   "elegidas": 3074
+  },
+  {
+   "station": "ASCE",
+   "actividad": "baja",
+   "disponibles": 10195,
+   "elegidas": 3074
+  },
+  {
+   "station": "ASCE",
+   "actividad": "moderada",
+   "disponibles": 25263,
+   "elegidas": 3074
+  },
+  {
+   "station": "BOA_",
+   "actividad": "alta",
+   "disponibles": 9985,
+   "elegidas": 3074
+  },
+  {
+   "station": "BOA_",
+   "actividad": "baja",
+   "disponibles": 9464,
+   "elegidas": 3074
+  },
+  {
+   "station": "BOA_",
+   "actividad": "moderada",
+   "disponibles": 5762,
+   "elegidas": 3074
+  },
+  {
+   "station": "CACH",
+   "actividad": "alta",
+   "disponibles": 11806,
+   "elegidas": 3074
+  },
+  {
+   "station": "CACH",
+   "actividad": "baja",
+   "disponibles": 13595,
+   "elegidas": 3074
+  },
+  {
+   "station": "CACH",
+   "actividad": "moderada",
+   "disponibles": 16288,
+   "elegidas": 3074
+  },
+  {
+   "station": "CHIL",
+   "actividad": "alta",
+   "disponibles": 26751,
+   "elegidas": 3074
+  },
+  {
+   "station": "CHIL",
+   "actividad": "baja",
+   "disponibles": 39145,
+   "elegidas": 3074
+  },
+  {
+   "station": "CHIL",
+   "actividad": "moderada",
+   "disponibles": 28347,
+   "elegidas": 3074
+  },
+  {
+   "station": "GRAH",
+   "actividad": "alta",
+   "disponibles": 31727,
+   "elegidas": 3074
+  },
+  {
+   "station": "GRAH",
+   "actividad": "baja",
+   "disponibles": 30405,
+   "elegidas": 3074
+  },
+  {
+   "station": "GRAH",
+   "actividad": "moderada",
+   "disponibles": 20981,
+   "elegidas": 3074
+  },
+  {
+   "station": "JEJU",
+   "actividad": "alta",
+   "disponibles": 14971,
+   "elegidas": 3074
+  },
+  {
+   "station": "JEJU",
+   "actividad": "baja",
+   "disponibles": 16256,
+   "elegidas": 3074
+  },
+  {
+   "station": "JEJU",
+   "actividad": "moderada",
+   "disponibles": 19278,
+   "elegidas": 3074
+  },
+  {
+   "station": "JICA",
+   "actividad": "alta",
+   "disponibles": 18656,
+   "elegidas": 3074
+  },
+  {
+   "station": "JICA",
+   "actividad": "baja",
+   "disponibles": 17897,
+   "elegidas": 3074
+  },
+  {
+   "station": "JICA",
+   "actividad": "moderada",
+   "disponibles": 19757,
+   "elegidas": 3074
+  },
+  {
+   "station": "KWAJ",
+   "actividad": "baja",
+   "disponibles": 17249,
+   "elegidas": 3074
+  },
+  {
+   "station": "KWAJ",
+   "actividad": "moderada",
+   "disponibles": 14948,
+   "elegidas": 3074
+  },
+  {
+   "station": "LEAR",
+   "actividad": "alta",
+   "disponibles": 12097,
+   "elegidas": 3074
+  },
+  {
+   "station": "LEAR",
+   "actividad": "baja",
+   "disponibles": 30880,
+   "elegidas": 3074
+  },
+  {
+   "station": "LEAR",
+   "actividad": "moderada",
+   "disponibles": 23785,
+   "elegidas": 3074
+  },
+  {
+   "station": "LOUI",
+   "actividad": "alta",
+   "disponibles": 7664,
+   "elegidas": 3074
+  },
+  {
+   "station": "LOUI",
+   "actividad": "baja",
+   "disponibles": 13143,
+   "elegidas": 3074
+  },
+  {
+   "station": "LOUI",
+   "actividad": "moderada",
+   "disponibles": 8223,
+   "elegidas": 3074
+  },
+  {
+   "station": "MADI",
+   "actividad": "alta",
+   "disponibles": 6333,
+   "elegidas": 3074
+  },
+  {
+   "station": "MADI",
+   "actividad": "baja",
+   "disponibles": 20321,
+   "elegidas": 3074
+  },
+  {
+   "station": "MADI",
+   "actividad": "moderada",
+   "disponibles": 9837,
+   "elegidas": 3074
+  },
+  {
+   "station": "MILL",
+   "actividad": "alta",
+   "disponibles": 27167,
+   "elegidas": 3074
+  },
+  {
+   "station": "MILL",
+   "actividad": "baja",
+   "disponibles": 32538,
+   "elegidas": 3074
+  },
+  {
+   "station": "MILL",
+   "actividad": "moderada",
+   "disponibles": 32463,
+   "elegidas": 3074
+  },
+  {
+   "station": "MOSC",
+   "actividad": "alta",
+   "disponibles": 7969,
+   "elegidas": 3074
+  },
+  {
+   "station": "MOSC",
+   "actividad": "baja",
+   "disponibles": 23454,
+   "elegidas": 3074
+  },
+  {
+   "station": "MOSC",
+   "actividad": "moderada",
+   "disponibles": 16592,
+   "elegidas": 3074
+  },
+  {
+   "station": "NICO",
+   "actividad": "alta",
+   "disponibles": 15512,
+   "elegidas": 3074
+  },
+  {
+   "station": "NICO",
+   "actividad": "baja",
+   "disponibles": 7777,
+   "elegidas": 3074
+  },
+  {
+   "station": "NICO",
+   "actividad": "moderada",
+   "disponibles": 9391,
+   "elegidas": 3074
+  }
+ ],
+ "series": {
+  "train": 1420,
+  "val": 371,
+  "test": 384,
+  "test_futuro": 85
+ },
+ "t_carga_s": 28.1,
+ "config": {
+  "name": "TFT_v5_Helio_LST_H96_hmF2_cvB",
+  "target": "hmF2",
+  "variant": "helio",
+  "sza": false,
+  "hora_local": true,
+  "horizon": 96,
+  "context": 288,
+  "train_stations": [
+   "MILL",
+   "NICO",
+   "JEJU",
+   "GRAH",
+   "MADI",
+   "JICA",
+   "KWAJ",
+   "CHIL",
+   "MOSC",
+   "LOUI",
+   "LEAR",
+   "CACH",
+   "ASCE",
+   "BOA_"
+  ],
+  "seed": 42,
+  "hidden": 64,
+  "dropout": 0.1,
+  "lr": 0.001,
+  "cols": {
+   "target": "hmF2",
+   "past": [
+    "foF2",
+    "hF2",
+    "yF2",
+    "m_hmF2",
+    "m_foF2",
+    "m_hF2",
+    "m_yF2",
+    "Kp_prev",
+    "F107P_prev",
+    "Dst_prev",
+    "SN_prev"
+   ],
+   "future": [
+    "lst_sin",
+    "lst_cos"
+   ],
+   "static": [
+    "Latitude",
+    "Longitude",
+    "QD_Lat"
+   ]
+  },
+  "val_windows": 126034,
+  "arch": "tft"
+ }
+}
