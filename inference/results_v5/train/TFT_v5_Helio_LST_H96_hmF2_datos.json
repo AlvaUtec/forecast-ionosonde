@@ -1,0 +1,163 @@
+{
+ "name": "TFT_v5_Helio_LST_H96_hmF2",
+ "target": "hmF2",
+ "variant": "helio",
+ "sza": false,
+ "context": 288,
+ "horizon": 96,
+ "cols": {
+  "target": "hmF2",
+  "past": [
+   "foF2",
+   "hF2",
+   "yF2",
+   "m_hmF2",
+   "m_foF2",
+   "m_hF2",
+   "m_yF2",
+   "Kp_prev",
+   "F107P_prev",
+   "Dst_prev",
+   "SN_prev"
+  ],
+  "future": [
+   "lst_sin",
+   "lst_cos"
+  ],
+  "static": [
+   "Latitude",
+   "Longitude",
+   "QD_Lat"
+  ]
+ },
+ "chequeos": {
+  "pesos_mal_asignados": 0,
+  "pasos_fuera_de_su_conjunto": 0,
+  "distancia_min_eval_a_train": 864.0,
+  "embargo": 864,
+  "violaciones_fuga": 0,
+  "forzantes_en_entrada": [
+   "Kp_prev",
+   "F107P_prev",
+   "Dst_prev",
+   "SN_prev"
+  ]
+ },
+ "ventanas_train": {
+  "MILL": 424758,
+  "JICA": 286726,
+  "GRAH": 366075
+ },
+ "ventanas_val": {
+  "MILL": 92168,
+  "JICA": 56310,
+  "GRAH": 83113
+ },
+ "val_subconjunto": [
+  {
+   "station": "GRAH",
+   "actividad": "alta",
+   "disponibles": 31727,
+   "elegidas": 3000
+  },
+  {
+   "station": "GRAH",
+   "actividad": "baja",
+   "disponibles": 30405,
+   "elegidas": 3000
+  },
+  {
+   "station": "GRAH",
+   "actividad": "moderada",
+   "disponibles": 20981,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "alta",
+   "disponibles": 18656,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "baja",
+   "disponibles": 17897,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "moderada",
+   "disponibles": 19757,
+   "elegidas": 3000
+  },
+  {
+   "station": "MILL",
+   "actividad": "alta",
+   "disponibles": 27167,
+   "elegidas": 3000
+  },
+  {
+   "station": "MILL",
+   "actividad": "baja",
+   "disponibles": 32538,
+   "elegidas": 3000
+  },
+  {
+   "station": "MILL",
+   "actividad": "moderada",
+   "disponibles": 32463,
+   "elegidas": 3000
+  }
+ ],
+ "series": {
+  "train": 462,
+  "val": 138,
+  "test": 134,
+  "test_futuro": 23
+ },
+ "t_carga_s": 10.4,
+ "config": {
+  "name": "TFT_v5_Helio_LST_H96_hmF2",
+  "target": "hmF2",
+  "variant": "helio",
+  "sza": false,
+  "hora_local": true,
+  "horizon": 96,
+  "context": 288,
+  "train_stations": [
+   "MILL",
+   "JICA",
+   "GRAH"
+  ],
+  "seed": 42,
+  "hidden": 64,
+  "dropout": 0.1,
+  "lr": 0.001,
+  "cols": {
+   "target": "hmF2",
+   "past": [
+    "foF2",
+    "hF2",
+    "yF2",
+    "m_hmF2",
+    "m_foF2",
+    "m_hF2",
+    "m_yF2",
+    "Kp_prev",
+    "F107P_prev",
+    "Dst_prev",
+    "SN_prev"
+   ],
+   "future": [
+    "lst_sin",
+    "lst_cos"
+   ],
+   "static": [
+    "Latitude",
+    "Longitude",
+    "QD_Lat"
+   ]
+  },
+  "val_windows": 27000
+ }
+}

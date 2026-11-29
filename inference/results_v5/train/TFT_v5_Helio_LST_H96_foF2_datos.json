@@ -1,0 +1,167 @@
+{
+ "name": "TFT_v5_Helio_LST_H96_foF2",
+ "target": "foF2",
+ "variant": "helio",
+ "sza": false,
+ "context": 288,
+ "horizon": 96,
+ "cols": {
+  "target": "foF2",
+  "past": [
+   "hF2",
+   "hmF2",
+   "yF2",
+   "scaleF2",
+   "m_foF2",
+   "m_hF2",
+   "m_hmF2",
+   "m_yF2",
+   "m_scaleF2",
+   "Kp_prev",
+   "F107P_prev",
+   "Dst_prev",
+   "SN_prev"
+  ],
+  "future": [
+   "lst_sin",
+   "lst_cos"
+  ],
+  "static": [
+   "Latitude",
+   "Longitude",
+   "QD_Lat"
+  ]
+ },
+ "chequeos": {
+  "pesos_mal_asignados": 0,
+  "pasos_fuera_de_su_conjunto": 0,
+  "distancia_min_eval_a_train": 864.0,
+  "embargo": 864,
+  "violaciones_fuga": 0,
+  "forzantes_en_entrada": [
+   "Kp_prev",
+   "F107P_prev",
+   "Dst_prev",
+   "SN_prev"
+  ]
+ },
+ "ventanas_train": {
+  "MILL": 423987,
+  "JICA": 286726,
+  "GRAH": 363279
+ },
+ "ventanas_val": {
+  "MILL": 90571,
+  "JICA": 56310,
+  "GRAH": 83113
+ },
+ "val_subconjunto": [
+  {
+   "station": "GRAH",
+   "actividad": "alta",
+   "disponibles": 31727,
+   "elegidas": 3000
+  },
+  {
+   "station": "GRAH",
+   "actividad": "baja",
+   "disponibles": 30405,
+   "elegidas": 3000
+  },
+  {
+   "station": "GRAH",
+   "actividad": "moderada",
+   "disponibles": 20981,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "alta",
+   "disponibles": 18656,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "baja",
+   "disponibles": 17897,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "moderada",
+   "disponibles": 19757,
+   "elegidas": 3000
+  },
+  {
+   "station": "MILL",
+   "actividad": "alta",
+   "disponibles": 25756,
+   "elegidas": 3000
+  },
+  {
+   "station": "MILL",
+   "actividad": "baja",
+   "disponibles": 32041,
+   "elegidas": 3000
+  },
+  {
+   "station": "MILL",
+   "actividad": "moderada",
+   "disponibles": 32774,
+   "elegidas": 3000
+  }
+ ],
+ "series": {
+  "train": 469,
+  "val": 140,
+  "test": 135,
+  "test_futuro": 25
+ },
+ "t_carga_s": 6.0,
+ "config": {
+  "name": "TFT_v5_Helio_LST_H96_foF2",
+  "target": "foF2",
+  "variant": "helio",
+  "sza": false,
+  "hora_local": true,
+  "horizon": 96,
+  "context": 288,
+  "train_stations": [
+   "MILL",
+   "JICA",
+   "GRAH"
+  ],
+  "seed": 42,
+  "hidden": 64,
+  "dropout": 0.1,
+  "lr": 0.001,
+  "cols": {
+   "target": "foF2",
+   "past": [
+    "hF2",
+    "hmF2",
+    "yF2",
+    "scaleF2",
+    "m_foF2",
+    "m_hF2",
+    "m_hmF2",
+    "m_yF2",
+    "m_scaleF2",
+    "Kp_prev",
+    "F107P_prev",
+    "Dst_prev",
+    "SN_prev"
+   ],
+   "future": [
+    "lst_sin",
+    "lst_cos"
+   ],
+   "static": [
+    "Latitude",
+    "Longitude",
+    "QD_Lat"
+   ]
+  },
+  "val_windows": 27000
+ }
+}

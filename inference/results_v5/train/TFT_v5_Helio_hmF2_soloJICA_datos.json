@@ -1,0 +1,115 @@
+{
+ "name": "TFT_v5_Helio_hmF2_soloJICA",
+ "target": "hmF2",
+ "variant": "helio",
+ "sza": false,
+ "context": 288,
+ "horizon": 24,
+ "cols": {
+  "target": "hmF2",
+  "past": [
+   "foF2",
+   "hF2",
+   "yF2",
+   "m_hmF2",
+   "m_foF2",
+   "m_hF2",
+   "m_yF2",
+   "Kp_prev",
+   "F107P_prev",
+   "Dst_prev",
+   "SN_prev"
+  ],
+  "future": [],
+  "static": [
+   "Latitude",
+   "Longitude",
+   "QD_Lat"
+  ]
+ },
+ "chequeos": {
+  "pesos_mal_asignados": 0,
+  "pasos_fuera_de_su_conjunto": 0,
+  "distancia_min_eval_a_train": 792.0,
+  "embargo": 792,
+  "violaciones_fuga": 0,
+  "forzantes_en_entrada": [
+   "Kp_prev",
+   "F107P_prev",
+   "Dst_prev",
+   "SN_prev"
+  ]
+ },
+ "ventanas_train": {
+  "JICA": 302979
+ },
+ "ventanas_val": {
+  "JICA": 59948
+ },
+ "val_subconjunto": [
+  {
+   "station": "JICA",
+   "actividad": "alta",
+   "disponibles": 19233,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "baja",
+   "disponibles": 19472,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "moderada",
+   "disponibles": 21239,
+   "elegidas": 3000
+  }
+ ],
+ "series": {
+  "train": 203,
+  "val": 52,
+  "test": 57,
+  "test_futuro": 7
+ },
+ "t_carga_s": 2.6,
+ "config": {
+  "name": "TFT_v5_Helio_hmF2_soloJICA",
+  "target": "hmF2",
+  "variant": "helio",
+  "sza": false,
+  "hora_local": false,
+  "horizon": 24,
+  "context": 288,
+  "train_stations": [
+   "JICA"
+  ],
+  "seed": 42,
+  "hidden": 64,
+  "dropout": 0.1,
+  "lr": 0.001,
+  "cols": {
+   "target": "hmF2",
+   "past": [
+    "foF2",
+    "hF2",
+    "yF2",
+    "m_hmF2",
+    "m_foF2",
+    "m_hF2",
+    "m_yF2",
+    "Kp_prev",
+    "F107P_prev",
+    "Dst_prev",
+    "SN_prev"
+   ],
+   "future": [],
+   "static": [
+    "Latitude",
+    "Longitude",
+    "QD_Lat"
+   ]
+  },
+  "val_windows": 9000
+ }
+}

@@ -1,0 +1,148 @@
+{
+ "name": "TFT_v5_Base_foF2_s43",
+ "target": "foF2",
+ "variant": "base",
+ "sza": false,
+ "context": 288,
+ "horizon": 24,
+ "cols": {
+  "target": "foF2",
+  "past": [
+   "hF2",
+   "hmF2",
+   "yF2",
+   "scaleF2",
+   "m_foF2",
+   "m_hF2",
+   "m_hmF2",
+   "m_yF2",
+   "m_scaleF2"
+  ],
+  "future": [],
+  "static": [
+   "Latitude",
+   "Longitude",
+   "QD_Lat"
+  ]
+ },
+ "chequeos": {
+  "pesos_mal_asignados": 0,
+  "pasos_fuera_de_su_conjunto": 0,
+  "distancia_min_eval_a_train": 792.0,
+  "embargo": 792,
+  "violaciones_fuga": 0,
+  "forzantes_en_entrada": []
+ },
+ "ventanas_train": {
+  "MILL": 435202,
+  "JICA": 302979,
+  "GRAH": 380330
+ },
+ "ventanas_val": {
+  "MILL": 94032,
+  "JICA": 59948,
+  "GRAH": 86569
+ },
+ "val_subconjunto": [
+  {
+   "station": "GRAH",
+   "actividad": "alta",
+   "disponibles": 32879,
+   "elegidas": 3000
+  },
+  {
+   "station": "GRAH",
+   "actividad": "baja",
+   "disponibles": 31628,
+   "elegidas": 3000
+  },
+  {
+   "station": "GRAH",
+   "actividad": "moderada",
+   "disponibles": 22061,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "alta",
+   "disponibles": 19233,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "baja",
+   "disponibles": 19472,
+   "elegidas": 3000
+  },
+  {
+   "station": "JICA",
+   "actividad": "moderada",
+   "disponibles": 21239,
+   "elegidas": 3000
+  },
+  {
+   "station": "MILL",
+   "actividad": "alta",
+   "disponibles": 26874,
+   "elegidas": 3000
+  },
+  {
+   "station": "MILL",
+   "actividad": "baja",
+   "disponibles": 33346,
+   "elegidas": 3000
+  },
+  {
+   "station": "MILL",
+   "actividad": "moderada",
+   "disponibles": 33811,
+   "elegidas": 3000
+  }
+ ],
+ "series": {
+  "train": 508,
+  "val": 151,
+  "test": 144,
+  "test_futuro": 25
+ },
+ "t_carga_s": 10.8,
+ "config": {
+  "name": "TFT_v5_Base_foF2_s43",
+  "target": "foF2",
+  "variant": "base",
+  "sza": false,
+  "hora_local": false,
+  "horizon": 24,
+  "context": 288,
+  "train_stations": [
+   "MILL",
+   "JICA",
+   "GRAH"
+  ],
+  "seed": 43,
+  "hidden": 64,
+  "dropout": 0.1,
+  "lr": 0.001,
+  "cols": {
+   "target": "foF2",
+   "past": [
+    "hF2",
+    "hmF2",
+    "yF2",
+    "scaleF2",
+    "m_foF2",
+    "m_hF2",
+    "m_hmF2",
+    "m_yF2",
+    "m_scaleF2"
+   ],
+   "future": [],
+   "static": [
+    "Latitude",
+    "Longitude",
+    "QD_Lat"
+   ]
+  },
+  "val_windows": 27000
+ }
+}
