@@ -89,7 +89,7 @@ hmF2, 6 h horizon, test blocks, unless stated otherwise. Every number comes from
 | Result | Value | Table |
 |---|---|---|
 | MAE at the training stations | TFT 17.6 km; IRI 29.3 km; 24 h persistence 23.7 km | `lineas_base.csv` |
-| Skill over IRI, three targets | 34 % to 42 % | `lineas_base.csv` |
+| Skill over IRI, foF2 and hmF2 | 34 % to 42 %, test blocks and 2024 to 2025; IRI does not model h'F2 | `lineas_base.csv` |
 | LightGBM, Ridge with the same inputs | LightGBM ties the TFT; Ridge 4 % to 7 % worse | `lineas_base.csv` |
 | Coverage of the 80 % interval | 72 % to 76 % | `por_horizonte.csv` |
 | Unseen station, Pruhonice | 30.1 km in universal time; 15.5 km with local solar time; 14.7 km when it is in training | `lineas_base.csv` |

@@ -10,7 +10,7 @@ y la comparación pareada con el modelo de 3 estaciones con hora local (--ref, s
 mismas ventanas y pasos): mejora % del MAE de la red amplia sobre el de 3 estaciones, con IC por días.
 Ámbito no_vistas_18 (y _baja, _media): solo las estaciones que tampoco vio el modelo de 3 estaciones (las 18 fuera de
 MILL, JICA y GRAH; en 2024 a 2025, las que tengan datos), filas pareadas, con MAE de ambos modelos, mejora % e IC por días.
-Solo pasos observados con IRI. Los grupos que falten se saltan y se declara en la salida.
+Solo pasos observados con la referencia externa: IRI en foF2 y hmF2; climatología de la estación en h'F2, que IRI no modela (--externa). Los grupos que falten se saltan y se declara en la salida.
 Con --horizonte_tag _H96 (24 h) agrega, como lift_por_banda.csv: IC de la habilidad en RMSE estilo LIFT por bootstrap de
 ventanas enteras agrupadas por día de origen, RMSE de LIFT por banda (Tabla 4) y RMSE estilo LIFT pareado contra el modelo de
 3 estaciones de 24 h con su IC. En 6 h no hace nada de eso, así que la tabla de 6 h sale igual que en el commit 3af83ac.
@@ -31,6 +31,7 @@ p.add_argument('--ref', default=None, help='modelo de 3 estaciones; por defecto 
 p.add_argument('--n_boot', type=int, default=1000)
 p.add_argument('--seed', type=int, default=17)
 p.add_argument('--out_suffix', default='')
+p.add_argument('--externa', default=None, help="referencia externa: IRI para foF2 y hmF2; Clim o PersDiurna para h'F2, que IRI no modela")
 p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))))
 args = p.parse_args(); os.chdir(args.base_dir)
 T, HT = args.target, args.horizonte_tag
@@ -40,6 +41,7 @@ MODO_LIFT = HT == '_H96'          # 24 h: columnas como lift_por_banda.csv (set 
 LIFT = {'hmF2': dict(todo=21.810, baja=26.466, media=19.687, alta=16.267), 'foF2': dict(todo=0.600, baja=0.760, media=0.528, alta=0.319)}.get(T, {})   # LIFT no pronostica h'F2
 rng = np.random.default_rng(args.seed); t0 = time.time()
 CLAVE = ['station', 'set', 'origin', 'time']
+EXT = args.externa or ('IRI' if T in ('foF2', 'hmF2') else 'Clim')   # columna de referencia externa; internamente se llama IRI
 
 
 def banda(st):
@@ -51,7 +53,7 @@ def leer(m):
     f = os.path.join(EV, m, 'predicciones.parquet')
     if not os.path.exists(f):
         return None
-    return pd.read_parquet(f, columns=CLAVE + ['h', 'y', 'obs', 'q10', 'q50', 'q90', 'IRI', 'grupo', 'ventana', 'dia'])
+    return pd.read_parquet(f, columns=CLAVE + ['h', 'y', 'obs', 'q10', 'q50', 'q90', EXT, 'grupo', 'ventana', 'dia']).rename(columns={EXT: 'IRI'})
 
 
 faltan, partes = [], []
@@ -124,6 +126,7 @@ for s in sorted(CV.set.unique()):
                          mejora_RMSE_LIFT_lo=lo3, mejora_RMSE_LIFT_hi=hi3, n_ventanas_pareadas=len(Wp))
         rows.append(r)
 O = pd.DataFrame(rows)
+O.insert(2, 'referencia', EXT)
 nom = f'red_amplia_{T}{HT}{args.out_suffix}'   # 6 h: red_amplia_hmF2 (igual que en 3af83ac); 24 h: red_amplia_hmF2_H96
 O.to_csv(os.path.join(TAB, nom + '.csv'), index=False)
 cols = ['set', 'ambito', 'modelo_cv', 'n_estaciones', 'n_ventanas', 'MAE_TFT', 'MAE_IRI', 'habilidad_MAE_pct', 'hab_lo', 'hab_hi',
@@ -132,12 +135,15 @@ cols = ['set', 'ambito', 'modelo_cv', 'n_estaciones', 'n_ventanas', 'MAE_TFT', '
 if MODO_LIFT:
     cols += ['hab_RMSE_LIFT_lo', 'hab_RMSE_LIFT_hi', 'LIFT_RMSE', 'RMSE_LIFT_ref_3est', 'RMSE_LIFT_TFT_pareado', 'mejora_RMSE_LIFT_vs_3est_pct',
              'mejora_RMSE_LIFT_lo', 'mejora_RMSE_LIFT_hi']
-cols = [c for c in cols if c in O]
+cols = ['referencia'] + [c for c in cols if c in O]
+if EXT != 'IRI':                  # h'F2: las columnas *_IRI son frente a la referencia externa elegida
+    O.columns = [c.replace('IRI', EXT) for c in O.columns]; cols = [c.replace('IRI', EXT) for c in cols]
 agr = O.ambito.isin(list(AGR))
 md = [f'# Red amplia, validación cruzada por estaciones ({T}{HT})\n', __doc__,
       f'Grupos evaluados: {sorted(CV.modelo_cv.unique())}; faltan: {faltan or "ninguno"}. Referencia de 3 estaciones: {REF}'
       f'{"" if R is not None else " (no encontrada)"}.\n',
       '## Agregados\n', DV.tabla_md(O[agr][cols], 2) + '\n', '## Por estación (cada una evaluada como no vista)\n', DV.tabla_md(O[~agr][cols], 2) + '\n']
 open(os.path.join(TAB, nom + '.md'), 'w', encoding='utf-8').write('\n'.join(md))
+print(f'Referencia externa: {EXT}')
 print(O[agr][cols].round(2).to_string(index=False))
 print(f'[DONE] {nom} ({time.time() - t0:.0f}s)')
