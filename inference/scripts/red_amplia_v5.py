@@ -127,6 +127,8 @@ for s in sorted(CV.set.unique()):
         rows.append(r)
 O = pd.DataFrame(rows)
 O.insert(2, 'referencia', EXT)
+if EXT != 'IRI':                  # h'F2: las columnas *_IRI son frente a la referencia externa elegida
+    O.columns = [c.replace('IRI', EXT) for c in O.columns]
 nom = f'red_amplia_{T}{HT}{args.out_suffix}'   # 6 h: red_amplia_hmF2 (igual que en 3af83ac); 24 h: red_amplia_hmF2_H96
 O.to_csv(os.path.join(TAB, nom + '.csv'), index=False)
 cols = ['set', 'ambito', 'modelo_cv', 'n_estaciones', 'n_ventanas', 'MAE_TFT', 'MAE_IRI', 'habilidad_MAE_pct', 'hab_lo', 'hab_hi',
@@ -135,9 +137,9 @@ cols = ['set', 'ambito', 'modelo_cv', 'n_estaciones', 'n_ventanas', 'MAE_TFT', '
 if MODO_LIFT:
     cols += ['hab_RMSE_LIFT_lo', 'hab_RMSE_LIFT_hi', 'LIFT_RMSE', 'RMSE_LIFT_ref_3est', 'RMSE_LIFT_TFT_pareado', 'mejora_RMSE_LIFT_vs_3est_pct',
              'mejora_RMSE_LIFT_lo', 'mejora_RMSE_LIFT_hi']
+if EXT != 'IRI':
+    cols = [c.replace('IRI', EXT) for c in cols]
 cols = ['referencia'] + [c for c in cols if c in O]
-if EXT != 'IRI':                  # h'F2: las columnas *_IRI son frente a la referencia externa elegida
-    O.columns = [c.replace('IRI', EXT) for c in O.columns]; cols = [c.replace('IRI', EXT) for c in cols]
 agr = O.ambito.isin(list(AGR))
 md = [f'# Red amplia, validación cruzada por estaciones ({T}{HT})\n', __doc__,
       f'Grupos evaluados: {sorted(CV.modelo_cv.unique())}; faltan: {faltan or "ninguno"}. Referencia de 3 estaciones: {REF}'
