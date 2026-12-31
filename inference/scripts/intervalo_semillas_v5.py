@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import datos_v5 as DV
 
 p = argparse.ArgumentParser()
-p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
+p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))))
 args = p.parse_args(); os.chdir(args.base_dir)
 AB = os.path.join('inference', 'results_v5', 'ablacion'); TAB = os.path.join('inference', 'results_v5', 'tablas')
 rows = []

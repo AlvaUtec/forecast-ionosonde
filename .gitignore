@@ -1,56 +1,44 @@
-
-# Datos crudos y procesados (pesados, no van a git)
-
+# Raw and processed data (heavy, never committed)
 *.h5
-
+*.nc
 *.parquet
-
-TFT_Chunks_Ready/
-
-TFT_Chunks_Helio/
-
+TFT_Chunks*/
+TFT_Masks*/
 outputs/
+data/raw/
 
- 
-
-# Checkpoints de modelos (varios GB)
-
+# Model checkpoints and training logs
 checkpoints/
-
- 
-
-# Logs de entrenamiento (Lightning/Darts)
-
+*.ckpt
+*.pt
+*.pth
 darts_logs/
-
 lightning_logs/
 
- 
-
-# Resultados de inferencia (regenerables, pesados)
-
-inference/results/
-
- 
-
-# Python
-
-__pycache__/
-
-*.pyc
-
-.ipynb_checkpoints/
-
- 
-
-# Entorno
-
-.env
-
-*.egg-info/
-
+# SLURM and shell logs
+nohup.out
+*.log
+slurm-*.out
 inference/jobs/logs/
 
-# Material local (presentaciones, figuras, borradores .tex, PDFs del EC1): no va a git
+# Regenerable inference results from v1 to v3
+inference/results/
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.egg-info/
+
+# Environment and secrets
+.env
+*.env
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local material (slides, thesis drafts, PDFs): not part of the repository
 Claude outputs/
 /*.pdf

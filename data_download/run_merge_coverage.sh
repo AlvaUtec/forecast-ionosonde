@@ -7,15 +7,15 @@
 #SBATCH -o outputs/merge_coverage.out
 #SBATCH -e outputs/merge_coverage.err
 
-PYTHON="/home/alvamau/.conda/envs/darts_env/bin/python"
+PYTHON="${PYTHON:-python}"   # o la ruta al python de darts_env
 N_CHUNKS=8
 
 cd "$SLURM_SUBMIT_DIR"
 
 echo "Merging chunks..."
-"$PYTHON" -u fetch_coverage.py merge $N_CHUNKS
+"$PYTHON" -u data_download/fetch_coverage.py merge $N_CHUNKS
 
 echo "Generating plot..."
-"$PYTHON" -u fetch_coverage.py plot
+"$PYTHON" -u data_download/fetch_coverage.py plot
 
 echo "Done: $(date)"

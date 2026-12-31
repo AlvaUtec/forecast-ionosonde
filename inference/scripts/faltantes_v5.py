@@ -22,7 +22,7 @@ import datos_v5 as DV
 p = argparse.ArgumentParser()
 p.add_argument('--stations', nargs='*', default=None, help='por defecto las 21')
 p.add_argument('--targets', nargs='*', default=['hmF2', 'foF2', 'hF2'])
-p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
+p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))))
 args = p.parse_args()
 os.chdir(args.base_dir)
 OUT = os.path.join('inference', 'results_v5', 'faltantes'); os.makedirs(OUT, exist_ok=True)

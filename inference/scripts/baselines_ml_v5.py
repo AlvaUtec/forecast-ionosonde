@@ -45,7 +45,7 @@ p.add_argument('--sin', nargs='*', default=[], choices=['forzantes', 'estaticas'
                help='E1: grupos de atributos que se quitan ANTES de entrenar (descomposición por reentrenamiento)')
 p.add_argument('--solo', default=None, choices=['historia', 'climatologia'],
                help='E1: entrenar solo con la historia del target (rezagos, medias, 24 h antes, relleno) o solo con estáticas y calendario')
-p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
+p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))))
 args = p.parse_args()
 os.chdir(args.base_dir)
 T, L, H = args.target, args.context, args.horizon

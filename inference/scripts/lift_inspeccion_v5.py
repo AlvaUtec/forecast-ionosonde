@@ -17,7 +17,7 @@ import datos_v5 as DV
 
 p = argparse.ArgumentParser()
 p.add_argument('--lift_dir', default=os.path.expanduser('~/LIFT/LIFT_2025-08-18'))
-p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
+p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))))
 args = p.parse_args(); os.chdir(args.base_dir)
 OUT = os.path.join('inference', 'results_v5', 'lift'); os.makedirs(OUT, exist_ok=True); t0 = time.time()
 URSI = {"ASCE": "AS00Q", "BOA_": "BVJ03", "CACH": "CAJ2M", "CHIL": "RL052", "EGLI": "EG931", "FORT": "FZA0M", "GRAH": "GR13L", "GUAM": "GU513",

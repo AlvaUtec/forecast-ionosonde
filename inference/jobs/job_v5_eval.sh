@@ -7,14 +7,14 @@
 #SBATCH -t 0-02:00
 #SBATCH --mem=64G
 #SBATCH -G l40s:1
-#SBATCH -o /home/alvamau/forecast/ionosonde_coverage/outputs/train/%x_%j.out
-#SBATCH -e /home/alvamau/forecast/ionosonde_coverage/outputs/train/%x_%j.err
+#SBATCH -o outputs/train/%x_%j.out
+#SBATCH -e outputs/train/%x_%j.err
 VARIANT=$1; TARGET=$2; shift 2
 module load miniforge/24.3.0-0
 eval "$(conda shell.bash hook)"
 conda activate darts_env
 export OMP_NUM_THREADS=8 SLURM_NTASKS=1 SLURM_NTASKS_PER_NODE=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
-cd /home/alvamau/forecast/ionosonde_coverage
+cd "${IONO_BASE_DIR:-$SLURM_SUBMIT_DIR}"
 case $VARIANT in
   base)      A="--variant base" ;;
   helio)     A="--variant helio" ;;

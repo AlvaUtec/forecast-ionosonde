@@ -21,7 +21,7 @@ import numpy as np, pandas as pd
 from scipy.stats import rankdata
 
 p = argparse.ArgumentParser()
-p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
+p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))))
 p.add_argument('--n_boot', type=int, default=1000)
 p.add_argument('--n_perm', type=int, default=1000)
 p.add_argument('--seed', type=int, default=7)

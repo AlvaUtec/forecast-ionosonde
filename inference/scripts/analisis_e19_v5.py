@@ -24,7 +24,7 @@ import datos_v5 as DV
 p = argparse.ArgumentParser()
 p.add_argument('--partes', nargs='*', default=['lineas_base', 'habilidad', 'pareado', 'fase', 'calibracion', 'shapley', 'zeroshot', 'lgbm'])
 p.add_argument('--n_boot', type=int, default=400)
-p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
+p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))))
 args = p.parse_args()
 os.chdir(args.base_dir)
 EV = os.path.join('inference', 'results_v5', 'eval')

@@ -15,7 +15,7 @@ import os, glob
 import numpy as np
 import pandas as pd
 
-BASE_DIR = os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage')
+BASE_DIR = os.environ.get('IONO_BASE_DIR', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')))
 STEP = pd.Timedelta(minutes=15)
 TRAIN_END = pd.Timestamp('2022-12-31 23:59:59')
 VAL_END = pd.Timestamp('2023-12-31 23:59:59')

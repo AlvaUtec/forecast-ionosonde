@@ -38,7 +38,7 @@ p.add_argument('--seed', type=int, default=7)
 p.add_argument('--asignacion', default='inference/results_v4/fase0/striping/asignacion_B81.csv')
 p.add_argument('--out_suffix', default='', help='sufijo de la carpeta de salida (p. ej. _fino); con sufijo la tabla acumulada es desfase_artificial<sufijo>.csv')
 p.add_argument('--solo_resumen', action='store_true', help='rehace resumen.csv, resumen.md y la tabla acumulada desde ventanas.parquet, sin predecir')
-p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
+p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))))
 args = p.parse_args(); os.chdir(args.base_dir)
 NAME = args.name; CFG = DV.leer_config(NAME)
 L, H = CFG.get('context', 288), CFG['horizon']

@@ -58,7 +58,7 @@ p.add_argument('--emparejado', action='store_true', help='contraste 6 h vs 24 h:
 p.add_argument('--n_boot', type=int, default=500)
 p.add_argument('--seed', type=int, default=7)
 p.add_argument('--asignacion', default='inference/results_v4/fase0/striping/asignacion_B81.csv')
-p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
+p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))))
 args = p.parse_args()
 os.chdir(args.base_dir)
 L, H, K = args.context, args.horizon, args.K

@@ -16,7 +16,7 @@ p = argparse.ArgumentParser()
 p.add_argument('--modelos', nargs='+', required=True)
 p.add_argument('--n_boot', type=int, default=1000)
 p.add_argument('--seed', type=int, default=11)
-p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
+p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))))
 args = p.parse_args(); os.chdir(args.base_dir)
 EV = os.path.join('inference', 'results_v5', 'eval'); rng = np.random.default_rng(args.seed); t0 = time.time()
 

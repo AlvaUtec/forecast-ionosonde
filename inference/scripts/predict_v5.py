@@ -53,7 +53,7 @@ p.add_argument('--asignacion', default='inference/results_v4/fase0/striping/asig
 p.add_argument('--out_suffix', default='', help='sufijo de la carpeta de salida (p. ej. _zs18, _kpactual)')
 p.add_argument('--kp_sin_retraso', action='store_true',
                help='prueba de latencia: en Kp_prev se pone el Kp del intervalo en curso (sin la demora de publicación)')
-p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
+p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))))
 args = p.parse_args()
 os.chdir(args.base_dir)
 L, H = args.context, args.horizon

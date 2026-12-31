@@ -11,10 +11,10 @@
 #SBATCH --mem=16G
 #SBATCH -t 0-12:00
 #SBATCH -J v5vigia_cv
-#SBATCH -o /home/alvamau/forecast/ionosonde_coverage/outputs/train/%x_%j.out
+#SBATCH -o outputs/train/%x_%j.out
 #SBATCH --mail-type=END,FAIL
 #SBATCH --mail-user=alvamau@mit.edu
-cd /home/alvamau/forecast/ionosonde_coverage
+cd "${IONO_BASE_DIR:-$SLURM_SUBMIT_DIR}"
 module load miniforge/24.3.0-0
 eval "$(conda shell.bash hook)"
 conda activate darts_env

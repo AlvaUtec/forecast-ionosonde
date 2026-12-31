@@ -7,12 +7,12 @@
 #SBATCH -t 0-00:30
 #SBATCH --mem=32G
 #SBATCH --requeue
-#SBATCH -o /home/alvamau/forecast/ionosonde_coverage/inference/jobs/logs/%x_%j.out
-#SBATCH -e /home/alvamau/forecast/ionosonde_coverage/inference/jobs/logs/%x_%j.err
+#SBATCH -o inference/jobs/logs/%x_%j.out
+#SBATCH -e inference/jobs/logs/%x_%j.err
 module load miniforge/24.3.0-0
 eval "$(conda shell.bash hook)"
 conda activate darts_env
-cd /home/alvamau/forecast/ionosonde_coverage
+cd "${IONO_BASE_DIR:-$SLURM_SUBMIT_DIR}"
 for T in hmF2 hF2 foF2; do
   python -u train_tft_v5.py --target $T --variant helio --check_only || exit 1
 done

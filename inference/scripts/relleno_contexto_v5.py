@@ -21,7 +21,7 @@ p.add_argument('--modelos', nargs='*', default=['TFT_v5_Base_hmF2', 'TFT_v5_Heli
                                                  'TFT_v5_Base_foF2', 'TFT_v5_Helio_foF2'])
 p.add_argument('--context', type=int, default=288)
 p.add_argument('--data_dir', default='TFT_Chunks_v5')
-p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', '/home/alvamau/forecast/ionosonde_coverage'))
+p.add_argument('--base_dir', default=os.environ.get('IONO_BASE_DIR', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))))
 args = p.parse_args()
 os.chdir(args.base_dir)
 OUT = os.path.join('inference', 'results_v5', 'relleno_contexto'); os.makedirs(OUT, exist_ok=True)

@@ -1,0 +1,16 @@
+# Core stack used on the MIT Engaging cluster (conda env "darts_env").
+# Versions are not pinned yet: [TODO] export them with `conda env export -n darts_env --no-builds`.
+darts
+torch
+pytorch-lightning
+numpy
+pandas
+pyarrow
+scipy
+scikit-learn
+lightgbm
+PyIRI
+matplotlib
+# Figures only
+pyshp
+ppigrf

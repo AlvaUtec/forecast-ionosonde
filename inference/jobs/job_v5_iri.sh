@@ -6,10 +6,10 @@
 #SBATCH -t 0-04:00
 #SBATCH --mem=32G
 #SBATCH --requeue
-#SBATCH -o /home/alvamau/forecast/ionosonde_coverage/inference/jobs/logs/%x_%j.out
-#SBATCH -e /home/alvamau/forecast/ionosonde_coverage/inference/jobs/logs/%x_%j.err
+#SBATCH -o inference/jobs/logs/%x_%j.out
+#SBATCH -e inference/jobs/logs/%x_%j.err
 module load miniforge/24.3.0-0
 eval "$(conda shell.bash hook)"
 conda activate darts_env
-cd /home/alvamau/forecast/ionosonde_coverage
+cd "${IONO_BASE_DIR:-$SLURM_SUBMIT_DIR}"
 python -u inference/scripts/baselines_v5.py "$@"

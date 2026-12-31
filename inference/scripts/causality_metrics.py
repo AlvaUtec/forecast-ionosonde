@@ -80,7 +80,7 @@ p.add_argument('--lags', type=int, nargs='*', default=[1, 2, 3, 6, 12, 24],
 p.add_argument('--n_surrogates', type=int, default=200)
 p.add_argument('--stations', nargs='*', default=None)
 p.add_argument('--base_dir', type=str,
-               default='/home/alvamau/forecast/ionosonde_coverage')
+               default=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')))
 p.add_argument('--seed', type=int, default=42)
 p.add_argument('--mask_missing', action='store_true',
                help="Pone NaN en los pasos con is_missing=1 (forward-fill del preprocesamiento) antes de resamplear")

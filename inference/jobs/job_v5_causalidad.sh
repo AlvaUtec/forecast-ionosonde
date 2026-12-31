@@ -7,12 +7,12 @@
 #SBATCH -c 4
 #SBATCH -t 0-06:00
 #SBATCH --mem=32G
-#SBATCH -o /home/alvamau/forecast/ionosonde_coverage/inference/jobs/logs/%x_%j.out
-#SBATCH -e /home/alvamau/forecast/ionosonde_coverage/inference/jobs/logs/%x_%j.err
+#SBATCH -o inference/jobs/logs/%x_%j.out
+#SBATCH -e inference/jobs/logs/%x_%j.err
 TARGET=$1; PERIOD=${2:-test}; shift 2
 module load miniforge/24.3.0-0
 eval "$(conda shell.bash hook)"
 conda activate darts_env
-cd /home/alvamau/forecast/ionosonde_coverage
+cd "${IONO_BASE_DIR:-$SLURM_SUBMIT_DIR}"
 python -u inference/scripts/causality_metrics.py --target $TARGET --data_v5 --anomaly_mode full --mask_missing \
   --period $PERIOD --n_surrogates 999 --granger_surrogates 999 --out_name causality_v5_$PERIOD "$@"
