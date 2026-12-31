@@ -1,5 +1,5 @@
 # Core stack used on the MIT Engaging cluster (conda env "darts_env").
-# Versions are not pinned yet: [TODO] export them with `conda env export -n darts_env --no-builds`.
+# Python 3.11. Exact versions are in environment.yml.
 darts
 torch
 pytorch-lightning

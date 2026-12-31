@@ -37,7 +37,7 @@ T, HT = args.target, args.horizonte_tag
 EV = os.path.join('inference', 'results_v5', 'eval'); TAB = os.path.join('inference', 'results_v5', 'tablas'); os.makedirs(TAB, exist_ok=True)
 REF = args.ref or f'TFT_v5_Helio_LST{HT}_{T}_zs18'
 MODO_LIFT = HT == '_H96'          # 24 h: columnas como lift_por_banda.csv (set test, |QD| con los umbrales de la Tabla 4 de LIFT)
-LIFT = {'hmF2': dict(todo=21.810, baja=26.466, media=19.687, alta=16.267), 'foF2': dict(todo=0.600, baja=0.760, media=0.528, alta=0.319)}[T]
+LIFT = {'hmF2': dict(todo=21.810, baja=26.466, media=19.687, alta=16.267), 'foF2': dict(todo=0.600, baja=0.760, media=0.528, alta=0.319)}.get(T, {})   # LIFT no pronostica h'F2
 rng = np.random.default_rng(args.seed); t0 = time.time()
 CLAVE = ['station', 'set', 'origin', 'time']
 

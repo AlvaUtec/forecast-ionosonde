@@ -21,8 +21,13 @@ nohup.out
 slurm-*.out
 inference/jobs/logs/
 
-# Regenerable inference results from v1 to v3
+# Regenerable inference results from earlier versions and TEC (v5 needs only results_v4/fase0)
 inference/results/
+inference/results_v3/
+inference/results_tec*/
+inference/results_v4/*
+!inference/results_v4/fase0/
+*.npz
 
 # Python
 __pycache__/
